@@ -18,6 +18,10 @@ The grid is 4×4. Matching tiles combine; each tile can merge once per move. The
 
 Your current game, undo allowance, and best score are saved in this browser when local storage is available. If storage is blocked, the game still works, but progress is lost when the page closes. Reduced-motion preferences are respected; the tutorial shows a static example in that mode.
 
+## Credits
+
+Neon 2048 is inspired by Gabriele Cirulli’s *2048* (2014). [Original 2048 project](https://github.com/gabrielecirulli/2048)
+
 ## Creation record
 
 - Tool: OpenAI Codex desktop app.
