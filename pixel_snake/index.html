@@ -11,6 +11,61 @@
 @media(max-width:740px){.page{padding:22px 20px}.layout{grid-template-columns:1fr;gap:34px}.heading{margin-top:29px}.title svg{width:260px}.scoreboard{gap:15px}.stat-number{font-size:28px}.edition{font-size:9px;letter-spacing:.5px}.console{max-width:560px;width:100%;margin:auto}.side{max-width:560px;width:100%;margin:auto}.footer{line-height:1.6}.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.rule{gap:8px;margin-bottom:0}.control-row{max-width:360px}.dpad{grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,42px)}}
 @media(max-width:420px){.page{padding:18px 14px}.heading{gap:12px}.title svg{width:180px}.scoreboard{gap:12px}.stat-label{font-size:8px;letter-spacing:.5px}.stat-number{font-size:25px}.tagline{font-size:10px}.rules{grid-template-columns:1fr;gap:18px}.overlay-card{padding:20px 16px}.pixel-icon{margin-bottom:15px}.overlay h2{font-size:23px}.overlay p{margin-bottom:17px}.masthead{font-size:9px}.footer{letter-spacing:0;gap:20px}.console-bottom{font-size:8px}.console{padding:9px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.play-controls { max-width: 560px; margin: 16px auto 0; display: flex; align-items: center; justify-content: space-evenly; gap: 12px; }
+.play-controls .actions { margin: 0; flex-direction: column; gap: 5px; }
+.play-controls .dpad { margin: 0; grid-template: repeat(2, 44px) / repeat(3, 48px); }
+.play-controls .secondary { min-height: 44px; }
+
+/* Keep the steering pad in the playing area. Reserve space for the heading,
+   console trim and buttons when a phone's browser bars reduce its height. */
+@media (max-width: 740px), (max-width: 1000px) and (max-height: 540px) and (orientation: landscape) {
+  .page { padding: 10px 12px 18px; }
+  .masthead { padding-bottom: 8px; }
+  .heading { margin: 12px 0; align-items: center; }
+  .heading .eyebrow, .heading .tagline { display: none; }
+  .title svg { width: clamp(112px, 34vw, 190px); }
+  .scoreboard { gap: 12px; }
+  .stat-label { font-size: 9px; letter-spacing: .5px; margin-bottom: 2px; }
+  .stat-number { font-size: 21px; }
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .console { padding: 6px; width: min(100%, 560px, calc(100vh - 242px)); width: min(100%, 560px, calc(100svh - 242px)); margin: auto; }
+  .console-top { padding: 0 0 5px; }
+  .console-bottom { padding: 5px 0 0; }
+  .play-controls { margin-top: 10px; }
+  .overlay { padding: 8px; }
+  .overlay-card { padding: 12px; }
+  .pixel-icon { width: 48px; height: auto; margin-bottom: 8px; }
+  .overlay h2 { font-size: 19px; margin-bottom: 6px; }
+  .overlay p { margin-bottom: 10px; line-height: 1.35; }
+  .side { max-width: 560px; width: 100%; margin: auto; }
+}
+@media (max-width: 1000px) and (max-height: 540px) and (orientation: landscape) {
+  .masthead, .pixel-icon { display: none; }
+  .heading { margin: 0 auto 8px; }
+  .heading, .play-area { max-width: 720px; }
+  .title svg { width: 120px; }
+  .play-area { display: grid; grid-template-columns: minmax(0, auto) 180px; align-items: center; justify-content: center; gap: clamp(12px, 4vw, 40px); width: 100%; margin: auto; }
+  .console { max-width: 100%; width: min(52vw, calc(100vh - 88px)); width: min(52vw, calc(100svh - 88px)); }
+  .play-controls { margin: 0; flex-direction: column-reverse; }
+  .play-controls .actions { flex-direction: row; }
+  .play-controls .secondary { padding-inline: 8px; }
+}
+@media (max-width: 420px) and (orientation: landscape) {
+  .play-area { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .play-controls .actions { flex-direction: column; }
+  .overlay { padding: 4px; }
+  .overlay-card { width: 100%; padding: 6px; }
+  .overlay h2 { font-size: 16px; }
+}
+/* Short desktop windows have room for the pad between the board and guide. */
+@media (min-width: 1001px) and (max-height: 800px) {
+  .page { padding-top: 16px; }
+  .masthead { padding-bottom: 10px; }
+  .heading { margin: 16px 0; }
+  .title svg { width: 220px; }
+  .play-area { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; }
+  .play-controls { flex-direction: column-reverse; margin: 0; }
+}
 </style>
 </head>
 <body>
@@ -21,7 +76,7 @@
   <div class="scoreboard"><div><span class="stat-label">SCORE</span><span class="stat-number" id="score">000</span></div><div class="best"><span class="stat-label">PERSONAL BEST</span><span class="stat-number" id="best">000</span></div></div>
  </section>
  <div class="layout">
-  <section aria-label="Game">
+  <section class="play-area" aria-label="Game">
    <div class="console"><div class="console-top"><span class="status" id="status">STANDBY</span><span>24 × 24</span></div>
     <div class="board-wrap"><canvas id="board" class="board" width="576" height="576" tabindex="0" aria-label="Snake playfield. Use arrow keys or W A S D to steer. Space pauses."></canvas>
      <div class="overlay" id="overlay"><div class="overlay-card">
@@ -30,7 +85,15 @@
      </div></div>
     </div><div class="console-bottom"><span>■ SNAKE &nbsp; ✦ FOOD</span><span>NO WALL WRAPPING</span></div>
    </div>
-   <div class="actions"><button class="secondary" id="pause" disabled>Ⅱ &nbsp; Pause</button><button class="secondary" id="restart">↻ &nbsp; Restart</button></div>
+   <div class="play-controls">
+    <div class="actions"><button class="secondary" id="pause" disabled>Ⅱ &nbsp; Pause</button><button class="secondary" id="restart">↻ &nbsp; Restart</button></div>
+    <div class="dpad" role="group" aria-label="Touch direction controls">
+     <button data-dir="up" aria-label="Steer up">↑</button>
+     <button data-dir="left" aria-label="Steer left">←</button>
+     <button data-dir="down" aria-label="Steer down">↓</button>
+     <button data-dir="right" aria-label="Steer right">→</button>
+    </div>
+   </div>
   </section>
   <aside class="side">
    <div class="side-header"><h2>The short version.</h2><button class="toggle" id="guide-toggle" aria-label="Animated how to play" aria-expanded="false" aria-controls="guide"><span id="toggle-label">HOW TO PLAY</span><span class="switch" aria-hidden="true"></span></button></div>
@@ -43,7 +106,7 @@
    </div>
    <p class="intro">Simple rules. Sneaky consequences.<br>Make every square count.</p>
    <div class="rules"><div class="rule"><span class="rule-num">01</span><div><strong>Follow your appetite.</strong><p>Eat the food. Grow one square.<br>Collect 10 points with every bite.</p></div></div><div class="rule"><span class="rule-num">02</span><div><strong>Give yourself some space.</strong><p>Hitting a wall or your own body ends the game.</p></div></div><div class="rule"><span class="rule-num">03</span><div><strong>Keep looking ahead.</strong><p>You always move forward.<br>Turn left or right. No U-turns.</p></div></div></div>
-   <section class="controls" aria-label="Controls"><h3>AT YOUR FINGERTIPS</h3><div class="control-row"><span>Steer</span><span class="keys"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span></div><div class="control-row"><span>Also steer</span><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span></div><div class="control-row"><span>Pause / resume</span><kbd>SPACE</kbd></div><div class="dpad" aria-label="Touch direction controls"><button data-dir="up" aria-label="Steer up">↑</button><button data-dir="left" aria-label="Steer left">←</button><button data-dir="down" aria-label="Steer down">↓</button><button data-dir="right" aria-label="Steer right">→</button></div><p class="touch-note">On touch? Swipe the board or tap the arrows.</p></section>
+   <section class="controls" aria-label="Controls"><h3>AT YOUR FINGERTIPS</h3><div class="control-row"><span>Steer</span><span class="keys"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span></div><div class="control-row"><span>Also steer</span><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span></div><div class="control-row"><span>Pause / resume</span><kbd>SPACE</kbd></div><p class="touch-note">On touch? Swipe the board or tap the arrows.</p></section>
   </aside>
  </div>
  <footer class="footer"><span><strong>LESS COLOUR. MORE CHARACTER.</strong></span><span>CLASSIC SNAKE / MONOCHROME EDITION</span></footer>
