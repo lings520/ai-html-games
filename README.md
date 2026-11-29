@@ -2,7 +2,9 @@
 
 An offline collection of AI-generated HTML games. Download the repository and open [the arcade](index.html) in a browser to see animated previews and play. You can also open either game's `index.html` directly.
 
-Each game's README records its original prompt, model details, and controls. Follow-up edits address compatibility issues and bugs. For example, Snake's arrow pad was repositioned for short screens, and the board was resized to keep all four arrows tappable in narrow landscape windows.
+**2048 — Neon Shift** was generated from a single, one-shot prompt. **Snake — One more bite.** began with an initial prompt and received follow-up edits for compatibility and bug fixes. Those edits keep the board and arrow pad together on short screens and make all four arrows tappable in narrow landscape windows.
+
+Each game's README records its original prompt, model details, and controls.
 
 ## Games
 
