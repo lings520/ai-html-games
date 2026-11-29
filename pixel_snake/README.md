@@ -16,6 +16,10 @@ Eat food to grow one square and gain 10 points. Reversing directly into yourself
 
 The game pauses when the tab is hidden or the window loses focus. The browser saves your personal best when local storage is available. Reduced-motion preferences replace the tutorial animation with still examples and manual chapter selection.
 
+## Credits
+
+Pixel Snake follows the classic Snake tradition, whose roots include Gremlin Industries’ *Blockade* (1976). [History of Snake](https://blogs.windows.com/devices/2010/11/25/the-evolution-of-snake/)
+
 ## Creation record
 
 - Created with OpenAI Codex, based on GPT-6. The exact model variant and reasoning setting were not supplied in this task.
