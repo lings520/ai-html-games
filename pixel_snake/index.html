@@ -18,7 +18,7 @@
 
 /* Keep the steering pad in the playing area. Reserve space for the heading,
    console trim and buttons when a phone's browser bars reduce its height. */
-@media (max-width: 740px), (max-width: 1000px) and (max-height: 540px) and (orientation: landscape) {
+@media (max-width: 740px), (max-width: 1000px) and (max-height: 800px) and (orientation: landscape) {
   .page { padding: 10px 12px 18px; }
   .masthead { padding-bottom: 8px; }
   .heading { margin: 12px 0; align-items: center; }
@@ -39,7 +39,7 @@
   .overlay p { margin-bottom: 10px; line-height: 1.35; }
   .side { max-width: 560px; width: 100%; margin: auto; }
 }
-@media (max-width: 1000px) and (max-height: 540px) and (orientation: landscape) {
+@media (max-width: 1000px) and (max-height: 800px) and (orientation: landscape) {
   .masthead, .pixel-icon { display: none; }
   .heading { margin: 0 auto 8px; }
   .heading, .play-area { max-width: 720px; }
@@ -53,9 +53,16 @@
 @media (max-width: 420px) and (orientation: landscape) {
   .play-area { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
   .play-controls .actions { flex-direction: column; }
+  .play-controls .dpad { grid-template-columns: repeat(3, 44px); }
+}
+.board-wrap { container: playfield / inline-size; }
+@container playfield (max-width: 210px) {
   .overlay { padding: 4px; }
-  .overlay-card { width: 100%; padding: 6px; }
-  .overlay h2 { font-size: 16px; }
+  .overlay-card { width: 100%; max-height: 100%; overflow: auto; padding: 4px; box-shadow: none; }
+  .pixel-icon { display: none; }
+  .overlay h2 { font-size: 15px; line-height: 1.1; margin-bottom: 4px; }
+  .overlay p { line-height: 1.25; margin-bottom: 5px; }
+  .overlay .primary { min-height: 44px; padding: 5px 2px; font-size: 13px; }
 }
 /* Short desktop windows have room for the pad between the board and guide. */
 @media (min-width: 1001px) and (max-height: 800px) {
