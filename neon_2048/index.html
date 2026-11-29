@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080c17">
+<title>2048 — Neon Shift</title>
+<style>
+:root{color-scheme:dark;--bg:#080c17;--panel:#0f1626;--ink:#f2f6ff;--muted:#8c9ab5;--line:#243047;--cyan:#57f5e3;--pink:#ff68be;--gap:11px;--pad:14px}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 14% 45%,#12334855,transparent 45%),radial-gradient(ellipse at 87% 35%,#471a4f38,transparent 40%),var(--bg);color:var(--ink);font-family:"Segoe UI",Arial,sans-serif}body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.16;background-image:linear-gradient(#54638022 1px,transparent 1px),linear-gradient(90deg,#54638022 1px,transparent 1px);background-size:56px 56px}button{font:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid var(--pink);outline-offset:5px}button:disabled{cursor:not-allowed;opacity:.38}button{transition:background .2s,border-color .2s,transform .2s}button:active:not(:disabled){transform:translateY(1px)}button:hover:not(:disabled){filter:brightness(1.13)}.shell{position:relative;max-width:1080px;margin:0 auto;padding:28px 40px 22px}.masthead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:21px}.brand{font:700 12px Consolas,monospace;letter-spacing:3px;display:flex;gap:11px;align-items:center}.brand-mark{width:17px;height:17px;border:2px solid var(--cyan);transform:rotate(-12deg);box-shadow:4px 4px 0 #57f5e322}.edition{color:var(--muted);font:11px Consolas,monospace;letter-spacing:1.5px}.edition i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--cyan);margin-right:8px;box-shadow:0 0 9px var(--cyan)}.intro{display:flex;justify-content:space-between;align-items:flex-end;padding:32px 0 28px;gap:20px}.eyebrow{color:var(--cyan);font:11px Consolas,monospace;letter-spacing:2px;margin:0 0 8px}h1{font-size:86px;line-height:1;letter-spacing:-6px;margin:0;font-weight:800;text-shadow:0 0 42px #57f5e320}h1 span{color:var(--pink);text-shadow:0 0 24px #ff68be55}.subtitle{margin:12px 0 0;font-size:14px;color:var(--muted)}.scores{display:flex;gap:10px;padding-bottom:3px}.score-card{position:relative;background:#101828;border:1px solid var(--line);border-radius:10px;min-width:112px;padding:13px 18px}.score-card:first-child{border-color:#57f5e34d}.label{display:block;font:10px Consolas,monospace;letter-spacing:2px;color:var(--muted);margin-bottom:7px}.score{font:700 28px Consolas,monospace;letter-spacing:-1px}.score-card:first-child .score{color:var(--cyan)}.score-gain{position:absolute;right:15px;top:30px;color:var(--cyan);font:700 20px Consolas,monospace;pointer-events:none}.score-gain.animate{animation:score-up .8s both}@keyframes score-up{to{transform:translateY(-40px);opacity:0}}
+.game-layout{display:grid;grid-template-columns:minmax(0,500px) minmax(250px,1fr);gap:40px;align-items:start}.board-wrap{position:relative}.board-rim{padding:1px;border-radius:17px;background:linear-gradient(130deg,#57f5e376,#243047 40%,#7c428075);box-shadow:0 18px 65px #0006,0 0 35px #57f5e309}.board{position:relative;aspect-ratio:1;border-radius:16px;background:#0c1423;padding:var(--pad);touch-action:none;user-select:none;outline:none}.board:focus-visible{box-shadow:0 0 0 3px var(--cyan)}.cells{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:var(--gap);height:100%}.cell{border:1px solid #202d43;border-radius:9px;background:#141f32}.tile-layer{position:absolute;inset:var(--pad);pointer-events:none}.tile{position:absolute;left:0;top:0;width:calc((100% - 3 * var(--gap))/4);height:calc((100% - 3 * var(--gap))/4);transform:translate(calc(var(--x) * (100% + var(--gap))),calc(var(--y) * (100% + var(--gap))));transition:transform 130ms cubic-bezier(.22,.75,.25,1);z-index:2}.tile-face{width:100%;height:100%;border:1px solid var(--edge);border-radius:9px;display:flex;justify-content:center;align-items:center;background:var(--fill);color:var(--text);font:700 clamp(28px,4vw,43px) Consolas,monospace;letter-spacing:-2px;box-shadow:inset 0 0 24px var(--glow),0 0 18px var(--glow)}.tile[data-value="2"]{--fill:#14323c;--edge:#3da59f;--text:#7cffe9;--glow:#46e8cb0c}.tile[data-value="4"]{--fill:#153349;--edge:#388eae;--text:#72dcff;--glow:#50d4ff14}.tile[data-value="8"]{--fill:#262c54;--edge:#7373d6;--text:#b4adff;--glow:#8d81ff1c}.tile[data-value="16"]{--fill:#43274e;--edge:#b660c0;--text:#f0a0fa;--glow:#db73e61a}.tile[data-value="32"]{--fill:#522440;--edge:#d95d9c;--text:#ff94cc;--glow:#ff64b323}.tile[data-value="64"]{--fill:#582c34;--edge:#ef776e;--text:#ffb0a1;--glow:#ff786c2a}.tile[data-value="128"]{--fill:#593d2c;--edge:#eea25d;--text:#ffd39c;--glow:#ffc16425}.tile[data-value="256"]{--fill:#514c24;--edge:#c5be51;--text:#fff391;--glow:#fce97925}.tile[data-value="512"]{--fill:#234d3a;--edge:#62d293;--text:#9affb5;--glow:#64ff9a25}.tile[data-value="1024"]{--fill:#155054;--edge:#59e9de;--text:#b3fff5;--glow:#57f5e330}.tile[data-value="2048"],.tile.super{--fill:#57f5e3;--edge:#b2fff4;--text:#062f32;--glow:#57f5e355}.tile[data-value="128"] .tile-face,.tile[data-value="256"] .tile-face,.tile[data-value="512"] .tile-face{font-size:clamp(23px,3.5vw,36px)}.tile[data-value="1024"] .tile-face,.tile[data-value="2048"] .tile-face,.tile.super .tile-face{font-size:clamp(20px,3vw,29px)}.tile.new .tile-face{animation:appear .2s both}.tile.merged .tile-face{animation:pop .22s both}@keyframes appear{from{opacity:0;transform:scale(.35)}to{opacity:1;transform:scale(1)}}@keyframes pop{50%{transform:scale(1.13);filter:brightness(1.4)}}.board-caption{display:flex;justify-content:space-between;align-items:center;margin-top:17px;color:var(--muted);font:11px Consolas,monospace;gap:12px}.keys{display:flex;gap:4px}kbd{font:12px Consolas,monospace;border:1px solid #34415a;border-bottom-width:2px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;color:#b8c6df;background:#121b2b}.board-caption>span{display:flex;align-items:center;gap:8px}.sidebar{padding-top:1px}.tag{display:inline-flex;align-items:center;gap:6px;color:var(--pink);font:10px Consolas,monospace;letter-spacing:2px;margin-bottom:14px}.tag:before{content:"";width:13px;height:1px;background:var(--pink)}h2{font-size:33px;line-height:1.22;font-weight:650;letter-spacing:-1px;margin:0 0 13px}.description{color:var(--muted);font-size:14px;line-height:1.8;margin:0;max-width:300px}.description strong{color:var(--ink);font-weight:500}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:25px}.action{display:flex;align-items:center;justify-content:center;gap:8px;min-height:47px;border-radius:7px;font-size:13px;font-weight:650}.restart{background:var(--cyan);color:#083330;border:1px solid var(--cyan);box-shadow:0 0 18px #57f5e317}.undo{background:#141d2e;color:var(--ink);border:1px solid #35415b}.icon{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.undo-meter{display:flex;align-items:center;gap:9px;margin:14px 0 25px;color:var(--muted);font:11px Consolas,monospace}.charges{display:flex;gap:4px}.charge{width:16px;height:5px;border-radius:2px;background:var(--pink);box-shadow:0 0 8px #ff68be40}.charge.used{background:#2b3043;box-shadow:none}.help{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.help-toggle{width:100%;padding:18px 0;display:flex;align-items:center;justify-content:space-between;border:0;background:transparent;color:var(--ink);font-size:13px;text-align:left}.help-toggle>span{display:flex;gap:9px;align-items:center}.info-symbol{border:1px solid #6a7894;border-radius:50%;height:17px;width:17px;display:inline-flex;align-items:center;justify-content:center;font:11px Georgia,serif;color:var(--cyan)}.chevron{color:var(--cyan);transition:transform .3s}.help-toggle[aria-expanded="true"] .chevron{transform:rotate(180deg)}.help-content{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s ease;visibility:hidden}.help-content.open{grid-template-rows:1fr;visibility:visible}.help-inner{overflow:hidden}.help-body{padding-bottom:19px}.demo{border:1px solid #2a3850;background:#0b1220;border-radius:8px;padding:12px}.demo-top{display:flex;justify-content:space-between;font:10px Consolas,monospace;letter-spacing:1px;color:var(--muted);margin-bottom:13px}.demo-arrow{color:var(--cyan)}.demo-track{position:relative;height:55px;display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.demo-slot{background:#152135;border:1px solid #24324b;border-radius:5px}.demo-tile{position:absolute;top:0;width:calc((100% - 21px)/4);height:55px;border:1px solid #439b95;border-radius:5px;background:#16373f;display:grid;place-items:center;color:#82ffe7;font:700 24px Consolas,monospace}.demo-a{left:calc((100% + 7px)/4);animation:demo-a 6s infinite}.demo-b{left:calc((100% + 7px)/2);animation:demo-b 6s infinite}.demo-result{left:0;background:#193953;color:#7bddff;border-color:#3894bc;animation:demo-result 6s infinite}.demo-spawn{right:0;animation:demo-spawn 6s infinite}@keyframes demo-a{0%,14%{transform:translateX(0);opacity:1}30%,43%{transform:translateX(calc(-100% - 7px));opacity:1}44%,94%{transform:translateX(calc(-100% - 7px));opacity:0}95%,100%{transform:translateX(0);opacity:1}}@keyframes demo-b{0%,14%{transform:translateX(0);opacity:1}30%{transform:translateX(calc(-100% - 7px));opacity:1}43%{transform:translateX(calc(-200% - 14px));opacity:1}44%,94%{opacity:0;transform:translateX(calc(-200% - 14px))}95%,100%{transform:translateX(0);opacity:1}}@keyframes demo-result{0%,43%,95%,100%{opacity:0;transform:scale(.8)}44%{opacity:1;transform:scale(1.1)}50%,94%{opacity:1;transform:scale(1)}}@keyframes demo-spawn{0%,65%,95%,100%{opacity:0;transform:scale(.5)}73%,94%{opacity:1;transform:scale(1)}}.demo-steps{display:flex;justify-content:space-between;font:10px Consolas,monospace;color:#8898b4;margin-top:12px}.demo-steps span{animation:step-glow 6s infinite}.demo-steps span:nth-child(2){animation-name:step-two}.demo-steps span:nth-child(3){animation-name:step-three}@keyframes step-glow{0%,32%,100%{color:var(--cyan)}33%,94%{color:#8898b4}}@keyframes step-two{0%,32%,65%,100%{color:#8898b4}33%,64%{color:var(--cyan)}}@keyframes step-three{0%,64%,100%{color:#8898b4}65%,94%{color:var(--cyan)}}.help-content:not(.open) .demo *{animation-play-state:paused}.rules{padding-left:19px;margin:14px 0 0;color:var(--muted);font-size:12px;line-height:1.8}.rules li+li{margin-top:5px}.rules strong{color:#dbe8fa;font-weight:500}.objective{margin-top:23px;padding:17px;background:linear-gradient(110deg,#152a3133,#111927);border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;gap:13px}.target-tile{height:47px;width:47px;flex-shrink:0;display:grid;place-items:center;border:1px solid #57f5e36b;border-radius:6px;color:var(--cyan);font:700 16px Consolas,monospace;background:#57f5e30a}.objective .label{font-size:9px;margin-bottom:5px}.objective p{margin:0;font-size:12px;color:#b9c6db}.footer{border-top:1px solid var(--line);margin-top:32px;padding-top:17px;display:flex;justify-content:space-between;gap:15px;color:#7786a1;font:10px Consolas,monospace;letter-spacing:1px}.footer span:last-child{color:#90a1be}.status{min-height:20px;margin:14px 0 0;font-size:12px;color:var(--cyan)}.overlay{position:absolute;inset:0;z-index:10;border-radius:16px;background:#080e1be8;backdrop-filter:blur(7px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}.overlay[hidden]{display:none}.overlay h2{font-size:40px;color:var(--cyan);margin:12px 0}.overlay p{font-size:14px;color:#b3c2da;line-height:1.7;max-width:290px;margin:0 0 22px}.overlay-actions{display:flex;gap:10px}.overlay .action{padding:0 18px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(min-width:950px){.shell{padding-top:35px}.intro{padding-top:40px}.game-layout{gap:48px}.sidebar{padding-top:9px}}
+@media(max-width:720px){.shell{max-width:560px;padding:21px 20px}.intro{padding:27px 0 23px}h1{font-size:70px}.score-card{min-width:82px;padding:11px 12px}.score{font-size:24px}.scores{gap:7px}.label{font-size:9px}.subtitle{font-size:12px}.game-layout{grid-template-columns:1fr;gap:28px}.sidebar{padding:0}.sidebar h2{font-size:27px}.sidebar h2 br{display:none}.description{max-width:none}.actions{margin-top:19px}.objective{margin-top:18px}.footer{margin-top:24px;font-size:9px;letter-spacing:.3px}.tile-face{font-size:40px}.tile[data-value="128"] .tile-face,.tile[data-value="256"] .tile-face,.tile[data-value="512"] .tile-face{font-size:34px}.tile[data-value="1024"] .tile-face,.tile[data-value="2048"] .tile-face,.tile.super .tile-face{font-size:27px}}
+@media(max-width:380px){:root{--gap:8px;--pad:10px}.shell{padding:18px 14px}.edition{font-size:9px;letter-spacing:0}.brand{font-size:10px;letter-spacing:2px}.intro{gap:10px}.intro>div:first-child{min-width:0}h1{font-size:60px}.score-card{min-width:62px;padding:8px}.score{font-size:21px}.subtitle{max-width:140px;line-height:1.5}.tile-face{font-size:34px}.board-caption{font-size:10px}.tile[data-value="1024"] .tile-face,.tile[data-value="2048"] .tile-face,.tile.super .tile-face{font-size:23px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.demo-a,.demo-b,.score-gain{display:none}.demo-result,.demo-spawn{opacity:1}.demo-steps span{color:var(--muted)}}
+</style>
+</head>
+<body>
+<main class="shell">
+  <header class="masthead"><div class="brand"><span class="brand-mark" aria-hidden="true"></span>NEON SHIFT</div><div class="edition"><i aria-hidden="true"></i>CLASSIC GAME. NEW ENERGY.</div></header>
+  <section class="intro" aria-label="Game scores">
+    <div><p class="eyebrow">THE NUMBERS ARE ELECTRIC</p><h1>2048<span>.</span></h1><p class="subtitle">Slide. Merge. Chase the glow.</p></div>
+    <div class="scores"><div class="score-card"><span class="label">SCORE</span><span class="score" id="score">0</span><span class="score-gain" id="gain" aria-hidden="true"></span></div><div class="score-card"><span class="label">BEST</span><span class="score" id="best">0</span></div></div>
+  </section>
+  <div class="game-layout">
+    <section aria-label="2048 game">
+      <div class="board-wrap"><div class="board-rim"><div class="board" id="board" role="group" aria-label="2048 board. Use arrow keys or W A S D to move all tiles." aria-describedby="board-text" tabindex="0"><div class="cells" aria-hidden="true"></div><div class="tile-layer" id="tiles" aria-hidden="true"></div></div></div>
+        <div class="overlay" id="overlay" hidden role="region" aria-labelledby="overlay-title"><span class="eyebrow" id="overlay-kicker"></span><h2 id="overlay-title"></h2><p id="overlay-message"></p><div class="overlay-actions"><button class="action restart" id="continue">Keep playing</button><button class="action undo" id="overlay-restart">Restart</button></div></div>
+      </div>
+      <p id="board-text" class="sr-only"></p>
+      <div class="board-caption"><span><span class="keys" aria-hidden="true"><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></span> or WASD</span><span>Swipe to move on touch</span></div>
+      <p class="status" id="status" role="status" aria-live="polite">Make your first move.</p>
+    </section>
+    <aside class="sidebar" aria-label="Controls and instructions">
+      <span class="tag">FOUR BY FOUR. ENDLESS POSSIBILITIES.</span><h2>Small moves.<br> High voltage.</h2><p class="description">Bring matching numbers together.<br>Keep your grid open. Reach <strong>2048</strong>.</p>
+      <div class="actions"><button class="action restart" id="restart"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 8M4 4v6h6"/></svg>Restart</button><button class="action undo" id="undo" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg>Undo <span id="undo-count">3/3</span></button></div>
+      <div class="undo-meter"><span class="charges" aria-hidden="true"><span class="charge"></span><span class="charge"></span><span class="charge"></span></span><span id="undo-description">3 undos available this game</span></div>
+      <section class="help"><button class="help-toggle" id="help-toggle" aria-expanded="false" aria-controls="help-content"><span><span class="info-symbol" aria-hidden="true">i</span>How to play</span><svg class="icon chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="help-content" id="help-content" inert><div class="help-inner"><div class="help-body">
+        <div class="demo" role="img" aria-label="Animated example: swipe left, two 2 tiles slide together and merge into 4, then a new 2 appears."><div class="demo-top"><span>ONE MOVE, IN SLOW MOTION</span><span class="demo-arrow">← LEFT</span></div><div class="demo-track" aria-hidden="true"><div class="demo-slot"></div><div class="demo-slot"></div><div class="demo-slot"></div><div class="demo-slot"></div><div class="demo-tile demo-a">2</div><div class="demo-tile demo-b">2</div><div class="demo-tile demo-result">4</div><div class="demo-tile demo-spawn">2</div></div><div class="demo-steps" aria-hidden="true"><span>01 SLIDE</span><span>02 MERGE</span><span>03 SPAWN</span></div></div>
+        <ol class="rules"><li><strong>Move the whole grid</strong> with arrow keys, WASD, or a swipe.</li><li><strong>Equal tiles merge into one.</strong> Two 2s make 4 and add 4 to your score. Each tile merges once per move.</li><li>A new <strong>2 or 4</strong> appears after each valid move. Reach <strong>2048</strong> to win; keep playing if you like.</li><li>No empty cells and no matching neighbors? Game over. <strong>Undo up to 3 times</strong> per game. Restart gives you a fresh grid and 3 undos.</li></ol>
+      </div></div></div></section>
+      <div class="objective"><span class="target-tile">2048</span><div><span class="label">YOUR NEXT OBSESSION</span><p>One tile. A thousand little decisions.</p></div></div>
+    </aside>
+  </div>
+  <footer class="footer"><span>NO TIMER. FIND YOUR FLOW.</span><span>2 → 4 → 8 → … → 2048</span></footer>
+</main>
+<script>
+'use strict';
+// Pure game rules; kept separate from the interface for deterministic checks.
+const Game = (() => {
+  function move(board, direction) {
+    const next = Array(16).fill(0), motions = [], merged = [];
+    let gain = 0;
+    for (let line = 0; line < 4; line++) {
+      const indices = Array.from({length:4}, (_,i) => direction === 'left' ? line*4+i : direction === 'right' ? line*4+3-i : direction === 'up' ? i*4+line : (3-i)*4+line);
+      const occupied = indices.filter(i => board[i]);
+      let destination = 0;
+      for (let j = 0; j < occupied.length; j++) {
+        const source = occupied[j], target = indices[destination++];
+        if (j+1 < occupied.length && board[source] === board[occupied[j+1]]) {
+          next[target] = board[source]*2; gain += next[target]; merged.push(target);
+          motions.push({from:source,to:target},{from:occupied[++j],to:target});
+        } else { next[target] = board[source]; motions.push({from:source,to:target}); }
+      }
+    }
+    return {board:next, gain, motions, merged, changed:next.some((v,i) => v !== board[i])};
+  }
+  function spawn(board, random = Math.random) {
+    const empty = board.map((v,i) => v === 0 ? i : -1).filter(i => i !== -1);
+    if (!empty.length) return -1;
+    const index = empty[Math.floor(random()*empty.length)];
+    board[index] = random() < .9 ? 2 : 4;
+    return index;
+  }
+  function canMove(board) {
+    return board.some((v,i) => v === 0 || (i%4 < 3 && v === board[i+1]) || (i < 12 && v === board[i+4]));
+  }
+  function fresh() { const board = Array(16).fill(0); spawn(board); spawn(board); return {board,score:0,remaining:3,history:[],won:false,continued:false}; }
+  function advance(state,direction,random = Math.random) {
+    const result = move(state.board,direction);
+    if (!result.changed) return null;
+    const history = [...state.history,{board:[...state.board],score:state.score,won:state.won,continued:state.continued}].slice(-3);
+    const added = spawn(result.board,random);
+    return {...result,added,state:{...state,board:result.board,score:state.score+result.gain,history}};
+  }
+  function undo(state) {
+    if (state.remaining <= 0 || !state.history.length) return null;
+    return {...state,...state.history[state.history.length-1],remaining:state.remaining-1,history:state.history.slice(0,-1)};
+  }
+  return {move,spawn,canMove,fresh,advance,undo};
+})();
+// Interface.
+const $ = id => document.getElementById(id);
+const boardElement = $('board'), layer = $('tiles');
+const storageKey = 'neon-shift-2048-v1';
+let best = 0, state, busy = false, revision = 0, touchStart = null;
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+function validBoard(board) { return Array.isArray(board) && board.length === 16 && board.every(v => Number.isSafeInteger(v) && v >= 0 && (v === 0 || (v >= 2 && Number.isInteger(Math.log2(v))))); }
+function validSnapshot(s) { return s && validBoard(s.board) && Number.isSafeInteger(s.score) && s.score >= 0 && typeof s.won === 'boolean' && typeof s.continued === 'boolean'; }
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey));
+  if (saved) {
+    if (Number.isSafeInteger(saved.best) && saved.best >= 0) best = saved.best;
+    const s = saved.state;
+    if (validSnapshot(s) && Number.isInteger(s.remaining) && s.remaining >= 0 && s.remaining <= 3 && Array.isArray(s.history) && s.history.length <= 3 && s.history.every(validSnapshot)) state = s;
+  }
+} catch (_) { /* Play normally when browser storage is unavailable. */ }
+state = state || Game.fresh();
+function save() { try { localStorage.setItem(storageKey,JSON.stringify({best,state})); } catch (_) {} }
+function position(tile,index) { tile.style.setProperty('--x',index%4); tile.style.setProperty('--y',Math.floor(index/4)); }
+function draw(added = -1, merged = []) {
+  layer.replaceChildren();
+  state.board.forEach((value,index) => {
+    if (!value) return;
+    const tile = document.createElement('div');
+    tile.className = 'tile' + (index === added ? ' new' : '') + (merged.includes(index) ? ' merged' : '') + (value > 2048 ? ' super' : '');
+    tile.dataset.index = index; tile.dataset.value = value; position(tile,index);
+    const face = document.createElement('div'); face.className = 'tile-face'; face.textContent = value;
+    if (value >= 100000) face.style.fontSize = '18px';
+    tile.append(face); layer.append(tile);
+  });
+  $('board-text').textContent = Array.from({length:4},(_,r) => 'Row '+(r+1)+': '+state.board.slice(r*4,r*4+4).map(v=>v||'empty').join(', ')).join('. ');
+  updateControls();
+}
+function updateControls() {
+  best = Math.max(best,state.score); $('score').textContent = state.score; $('best').textContent = best;
+  $('undo').disabled = busy || !state.history.length || state.remaining <= 0;
+  $('undo-count').textContent = state.remaining+'/3';
+  $('undo-description').textContent = state.remaining ? state.remaining+' undo'+(state.remaining === 1 ? '' : 's')+' available this game' : 'All 3 undos used · restart to recharge';
+  document.querySelectorAll('.charge').forEach((el,i) => el.classList.toggle('used',i >= state.remaining));
+}
+function checkEnd() {
+  const reached = state.board.some(v=>v>=2048);
+  if (reached) state.won = true;
+  const victory = state.won && !state.continued;
+  const ended = !Game.canMove(state.board);
+  $('overlay').hidden = !victory && !ended;
+  if (victory || ended) {
+    $('overlay-kicker').textContent = victory ? 'TARGET ACQUIRED' : 'GRID OFFLINE';
+    $('overlay-title').textContent = victory ? 'You hit 2048.' : 'Out of moves.';
+    $('overlay-message').textContent = victory ? 'Beautifully connected. Your score: '+state.score+'. Keep the energy going?' : 'Final score: '+state.score+'. '+(state.remaining && state.history.length ? 'Use Undo to rethink your last move, or start fresh.' : 'Start fresh and chase a new best.');
+    $('continue').hidden = !victory;
+    $('status').textContent = victory ? '2048 reached! Keep playing or restart.' : 'No moves left.';
+  }
+}
+async function play(direction) {
+  if (busy || !$('overlay').hidden) return;
+  const result = Game.advance(state,direction);
+  if (!result) { $('status').textContent = 'No tiles can move that way. Try another direction.'; return; }
+  busy = true; updateControls(); const currentRevision = revision;
+  result.motions.forEach(motion => { const tile = layer.querySelector('[data-index="'+motion.from+'"]'); if (tile) position(tile,motion.to); });
+  if (!reduceMotion.matches) await new Promise(resolve => setTimeout(resolve,140));
+  if (currentRevision !== revision) return;
+  state = result.state; busy = false; draw(result.added,result.merged);
+  if (result.gain) { const gain = $('gain'); gain.textContent = '+'+result.gain; gain.classList.remove('animate'); void gain.offsetWidth; gain.classList.add('animate'); }
+  $('status').textContent = result.gain ? '+'+result.gain+' points. Keep the energy moving.' : 'Find your next connection.';
+  checkEnd(); save();
+}
+function restart() { revision++; busy = false; state = Game.fresh(); $('overlay').hidden = true; $('gain').textContent = ''; draw(); save(); $('status').textContent = 'Fresh grid. Three undos recharged.'; boardElement.focus({preventScroll:true}); }
+$('restart').addEventListener('click',restart); $('overlay-restart').addEventListener('click',restart);
+$('undo').addEventListener('click',() => {
+  if (busy) return;
+  const previous = Game.undo(state); if (!previous) return;
+  state = previous; $('gain').textContent = ''; draw(); checkEnd(); save();
+  $('status').textContent = 'Move undone. '+state.remaining+' undo'+(state.remaining === 1 ? '' : 's')+' left.';
+  boardElement.focus({preventScroll:true});
+});
+$('continue').addEventListener('click',() => { state.continued = true; $('overlay').hidden = true; $('status').textContent = 'Beyond 2048. How far can you go?'; checkEnd(); save(); boardElement.focus({preventScroll:true}); });
+$('help-toggle').addEventListener('click',() => { const open = $('help-toggle').getAttribute('aria-expanded') !== 'true'; $('help-toggle').setAttribute('aria-expanded',String(open)); $('help-content').classList.toggle('open',open); $('help-content').inert = !open; });
+const directions = {ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',a:'left',d:'right',w:'up',s:'down'};
+document.addEventListener('keydown',event => {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
+  const direction = directions[event.key] || directions[event.key.toLowerCase()];
+  if (direction) { event.preventDefault(); play(direction); }
+});
+boardElement.addEventListener('pointerdown',event => { if (!event.isPrimary || event.button !== 0) return; touchStart = {x:event.clientX,y:event.clientY,id:event.pointerId}; boardElement.setPointerCapture(event.pointerId); boardElement.focus({preventScroll:true}); });
+boardElement.addEventListener('pointerup',event => {
+  if (!touchStart || event.pointerId !== touchStart.id) return;
+  const dx = event.clientX-touchStart.x, dy = event.clientY-touchStart.y; touchStart = null;
+  if (Math.max(Math.abs(dx),Math.abs(dy)) < 22) return;
+  play(Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up');
+});
+boardElement.addEventListener('pointercancel',() => { touchStart = null; });
+boardElement.addEventListener('lostpointercapture',() => { touchStart = null; });
+for (let i=0;i<16;i++) { const cell = document.createElement('div'); cell.className = 'cell'; document.querySelector('.cells').append(cell); }
+draw(); checkEnd(); save();
+</script>
+</body>
+</html>
