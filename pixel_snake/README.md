@@ -38,8 +38,7 @@ On November 8, 2026:
 
 ## Verification
 
-The results below were recorded during creation on September 15, 2026. The game and test code are unchanged for this repository submission.
-
+The original checks below were recorded on September 15, 2026. Follow-up layout fixes keep the board and arrow pad together on short screens. Edge browser tests verified mouse and keyboard play at 1280×650 and touch input at all four corners of every arrow in an emulated 360×320 viewport.
 
 Run `node pixel_snake/test-game.cjs` from the repository root. All 12 checks passed, covering movement, growth, scoring, input buffering, reversal prevention, all four walls, body collisions, moving into the departing tail, paused and terminal states, a full-board win, restart, and randomized invariants. Both embedded scripts also passed syntax checks.
 

@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#e4def6">
+<title>AI Game Arcade</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #24213d;
+  --muted: #504c67;
+  --sans: "Inter", "Segoe UI", Arial, sans-serif;
+  font: 100%/1.5 var(--sans);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; color: var(--ink);
+  background:
+    radial-gradient(ellipse at 90% 5%, #d5fff5 1%, transparent 38%),
+    radial-gradient(ellipse at 8% 40%, #f4d4ed 0%, transparent 42%),
+    radial-gradient(ellipse at 92% 93%, #c2d9fa 0%, transparent 48%),
+    linear-gradient(128deg,#ece6ff,#d8dafa 57%,#ebd8f5);
+}
+main { width: min(1120px, 100% - clamp(32px,8vw,112px)); margin: auto; padding: clamp(24px,4vw,60px) 0 64px; }
+.hero, .card {
+  border: 1px solid #ffffffbc;
+  box-shadow: inset 0 1px 1px #fffffff0, inset 0 -2px 5px #ffffff50, 0 14px 34px -18px #62508568;
+}
+.hero {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: grid; grid-template-columns: 1.15fr 1fr; align-items: center;
+  border-radius: 32px; min-height: clamp(240px,24vw,318px);
+  background: radial-gradient(ellipse at 95% 0%,#baedea 0%,transparent 52%),
+    radial-gradient(ellipse at 50% 118%,#edbada 0%,transparent 52%),
+    linear-gradient(116deg,#ffffffa3,#dfd6ff9e 45%,#b5b8edb3);
+}
+.hero::before, .hero::after, .neon::before, .neon::after {
+  content: ""; pointer-events: none; position: absolute; border-radius: 50%;
+}
+.hero::before {
+  width: 110%; height: 120%; left: 30%; bottom: 16%; transform: rotate(-22deg); z-index: -1;
+  border-bottom: 2px solid #fff9;
+  box-shadow: 0 7px 12px #fff5, 0 23px 27px #b7c9f05e, 0 30px 32px #fff5;
+}
+.hero::after {
+  width: 75%; height: 140%; right: -46%; bottom: -25%; transform: rotate(25deg); z-index: -1;
+  border-left: 2px solid #fff8; box-shadow: -10px -3px 20px #ffffff54;
+}
+.intro { padding: clamp(24px,4vw,56px); padding-right: 0; }
+h1 { margin: 0; font-size: clamp(3rem,6.2vw,5.65rem); line-height: .99; font-weight: 760; letter-spacing: -.078em; }
+h1 span { display: block; color: #6355a2; }
+.intro p { max-width: 31ch; margin: 19px 0 0; font-size: clamp(1rem,1.4vw,1.15rem); color: var(--muted); }
+.controller { width: 100%; height: auto; display: block; pointer-events: none; }
+.library-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 32px 2px 17px; }
+.library-head h2 { font-size: clamp(1.35rem,2vw,1.7rem); letter-spacing: -.05em; margin: 0; }
+#motion-toggle {
+  display: inline-flex; align-items: center; gap: 9px; padding: 8px 14px;
+  border: 1px solid #ffffffd6; border-radius: 99px; background: #ffffff78; color: var(--ink);
+  font: 600 .85rem var(--sans); cursor: pointer; min-height: 40px;
+}
+#motion-toggle::before { content: ""; width: 8px; height: 10px; box-sizing: border-box; border-inline: 3px solid currentColor; }
+#motion-toggle.paused::before { border: 5px solid transparent; border-right: 0; border-left: 8px solid currentColor; }
+.grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(18px,2.4vw,30px); }
+.card {
+  display: flex; flex-direction: column; min-width: 0; padding: 10px; border-radius: 26px;
+  background: linear-gradient(136deg,#ffffffb8,#fffbff61 65%,#ffffff9e);
+  backdrop-filter: blur(16px); color: inherit; text-decoration: none;
+}
+a:focus-visible, button:focus-visible { outline: 3px solid #574299; outline-offset: 4px; }
+.screen { position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: center;
+  aspect-ratio: 2.04; border-radius: 17px; box-shadow: inset 0 0 0 1px #ffffff46; }
+.screen > img { position: absolute; width: 100%; height: 100%; object-fit: contain; }
+.neon { background: radial-gradient(ellipse at 30% 0%,#70578a,transparent 58%),linear-gradient(145deg,#25243e 16%,#484067 62%,#8d819e); }
+.neon::before, .neon::after { width: 82%; height: 58%; transform: rotate(-18deg); border: 1px solid #cac4fe9c; box-shadow: 0 1px 6px #d4bdff75,inset 0 1px 5px #b9ccff5e; }
+.neon::after { width: 104%; height: 86%; opacity: .38; }
+.screen canvas { position: absolute; height: 83%; width: auto; aspect-ratio: 1; z-index: 1; }
+.neon canvas { border-radius: 7%; border: 2px solid #c3b4ec; transform: perspective(600px) rotateX(13deg) rotateY(-12deg) rotateZ(-7deg); box-shadow: 2px 4px #79728c,4px 8px #29273c,8px 17px 22px #17112375; }
+.snake { background: radial-gradient(ellipse at 15% 8%,#d3ede3,transparent 47%),linear-gradient(145deg,#98bcab,#82a6a0 54%,#bfd7bf); }
+.snake::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(#194f4438 .8px,transparent 1.2px); background-size: 7px 7px; mask-image: linear-gradient(105deg,black,transparent 65%,black); }
+.handheld { position: absolute; height: 78%; aspect-ratio: 1.95; border-radius: 16% / 27%; transform: rotate(5deg);
+  background: linear-gradient(145deg,#f7f9e8,#ced4c7 22%,#e0e4d6 68%,#b5c2b3);
+  box-shadow: inset 1px 3px 3px white,inset -2px -3px 4px #879c90,1px 5px #8a9d91,2px 8px #667e74,5px 16px 18px #28443a59;
+  display: grid; place-items: center; }
+.handheld canvas { height: 84%; border: 5px solid #475752; border-radius: 8%; box-shadow: 0 1px 2px white; }
+.handheld i { position: absolute; left: 5%; width: 14%; aspect-ratio: 1; background: linear-gradient(130deg,#606d65,#283730); clip-path: polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%); }
+.handheld b { position: absolute; right: 4%; top: 40%; width: 7%; aspect-ratio: 1; border-radius: 50%; background: #516b61; box-shadow: -12px 11px #788d7e, inset 0 2px 2px #c6d8be; }
+.info { flex: 1; padding: 18px 12px 13px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 5px 12px; }
+.genre { grid-column: 1/-1; font-size: .78rem; font-weight: 700; color: #60577b; letter-spacing: .05em; }
+.info h3 { margin: 0; font-size: clamp(1.22rem,2vw,1.7rem); line-height: 1.18; letter-spacing: -.048em; }
+.info p { grid-column: 1/-1; margin: 2px 0 0; color: var(--muted); }
+.play { grid-column: 2; grid-row: 2; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+  font-size: .82rem; font-weight: 650; background: #39324e; color: white; padding: 7px 13px; border-radius: 99px; }
+.play::before { content: ""; border-block: 4px solid transparent; border-left: 6px solid currentColor; }
+.card:hover .play { background: #634b8a; }
+@media (max-width: 720px) {
+  .grid { grid-template-columns: minmax(0,1fr); }
+  .hero { grid-template-columns: 1.1fr 1fr; min-height: 210px; }
+  .intro { padding: 24px 0 24px 20px; }
+  .intro p { font-size: 1rem; }
+  .info { padding: 14px 8px; }
+}
+@media (max-width: 480px) {
+  .hero { grid-template-columns: 1fr; }
+  .intro { padding: 24px 22px 0; }
+  h1 { font-size: clamp(2.5rem,10.5vw,3.25rem); }
+  h1 span { display: inline; }
+  .intro p { margin-top: 10px; }
+  .controller { height: 134px; object-fit: contain; margin: -4px 0 4px; }
+  .library-head { margin-top: 24px; }
+  .screen { aspect-ratio: 1.85; }
+}
+</style>
+</head>
+<body>
+<main>
+<header class="hero">
+  <div class="intro"><h1>AI Game <span>Arcade</span></h1><p>AI-generated HTML games</p></div>
+  <canvas class="controller" width="960" height="520" aria-hidden="true"></canvas>
+</header>
+<div class="library-head"><h2 id="library-title">Game library</h2><button type="button" id="motion-toggle">Pause previews</button></div>
+<section class="grid" aria-labelledby="library-title">
+<!-- Copy a card and update its link, preview, genre, title and description.
+     Use a static image in .screen, or register the canvas's data-game key in previewRenderers. -->
+<a class="card" href="./neon_2048/index.html" aria-label="Play 2048 — Neon Shift">
+<div class="screen neon"><canvas data-game="tiles" width="432" height="432" aria-hidden="true"></canvas></div>
+<div class="info"><span class="genre">Number puzzle</span><h3>2048 — Neon Shift</h3><p>Slide matching tiles together to light up 2048.</p><span class="play">Play game</span></div>
+</a>
+<a class="card" href="./pixel_snake/index.html" aria-label="Play Snake — One more bite.">
+<div class="screen snake"><div class="handheld" aria-hidden="true"><i></i><b></b><canvas data-game="snake" width="432" height="432" aria-hidden="true"></canvas></div></div>
+<div class="info"><span class="genre">Arcade classic</span><h3>Snake — One more bite.</h3><p>Chase each bite and keep your growing tail clear.</p><span class="play">Play game</span></div>
+</a>
+</section>
+</main>
+<script>
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const clamp = n => Math.max(0, Math.min(1, n));
+
+function tiles(ctx, time) {
+  const colors = {2:'#73ebd9',4:'#75ceef',8:'#a8a2ed',16:'#e19bea',32:'#ff92b8',64:'#ffa690'};
+  ctx.fillStyle = '#101621';
+  ctx.fillRect(0,0,432,432);
+  function tile(x,y,value,scale=1) {
+    ctx.save();
+    ctx.translate(63+x*102,63+y*102);
+    ctx.scale(scale,scale);
+    ctx.beginPath();
+    ctx.roundRect(-45,-45,90,90,8);
+    ctx.fillStyle = value ? colors[value]+'29' : '#222a38';
+    ctx.fill();
+    if(value){
+      ctx.strokeStyle=colors[value]; ctx.lineWidth=2; ctx.stroke();
+      ctx.fillStyle=colors[value]; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.font='bold 47px Consolas, monospace'; ctx.fillText(value,0,2);
+    }
+    ctx.restore();
+  }
+  for(let y=0;y<4;y++) for(let x=0;x<4;x++) tile(x,y,0);
+  [[0,0,64],[1,0,32],[2,0,8],[0,1,16],[1,1,8],[0,3,4]].forEach(args=>tile(...args));
+  const slide=clamp((time-320)/430);
+  if(slide<1){tile(0,2,16);tile(1-slide,2,16);}
+  else tile(0,2,32,1+.09*Math.sin(Math.PI*clamp((time-750)/240)));
+  if(time>990) tile(3,3,2,clamp((time-990)/180));
+}
+
+function snake(ctx,time){
+  const cell=24;
+  ctx.fillStyle='#212320';ctx.fillRect(0,0,432,432);
+  ctx.fillStyle='#3c3e38';
+  for(let y=0;y<18;y++) for(let x=0;x<18;x++) ctx.fillRect(x*cell,y*cell,2,2);
+  const path=[[3,12],[4,12],[5,12],[6,12],[6,11],[6,10],[6,9],[6,8],[7,8],[8,8],[9,8],[10,8],[11,8],[11,7],[11,6],[11,5]];
+  const step=Math.min(6,Math.floor(time/180)), head=9+step, eaten=step>=5;
+  path.slice(step-(eaten?1:0),head+1).forEach(([x,y],i,body)=>{
+    ctx.fillStyle=i===body.length-1?'#f5f5eb':'#bfc1b6';
+    ctx.fillRect(x*cell+1,y*cell+1,22,22);
+  });
+  const [hx,hy]=path[head];
+  ctx.fillStyle='#212320';
+  for(const offset of [5,16]) ctx.fillRect(hx*cell+(step>=4?offset:16),hy*cell+(step>=4?5:offset),3,3);
+  const fx=(eaten?14:11)*cell,fy=(eaten?10:6)*cell;
+  ctx.fillStyle='#f5f5eb';ctx.fillRect(fx+8,fy+2,8,20);ctx.fillRect(fx+2,fy+8,20,8);
+}
+
+
+// Draw an iridescent shell and raised controls at double the display resolution.
+function drawController() {
+  const ctx = document.querySelector('.controller').getContext('2d');
+  ctx.scale(2, 2);
+  ctx.translate(238, 133);
+  ctx.rotate(-.16);
+  const shell = new Path2D(
+    'M-130 36 C-123 -20 -114 -64 -88 -69 C-63 -77 -47 -60 -26 -61 ' +
+    'L29 -61 C52 -61 61 -75 86 -69 C115 -62 123 -22 134 33 ' +
+    'C144 86 118 94 93 71 L62 43 Q55 37 42 38 L-42 38 ' +
+    'Q-57 38 -66 49 L-93 77 C-123 100 -142 86 -130 36 Z'
+  );
+  const glass = ctx.createLinearGradient(-110,-80,85,95);
+  for (const [position,color] of [[0,'#f5fcff'],[.16,'#bdbdf4'],[.34,'#dbddff'],[.52,'#eccff4'],[.72,'#aadada'],[.88,'#e0f8ff'],[1,'#aaa2dc']]) {
+    glass.addColorStop(position,color);
+  }
+  ctx.save();
+  ctx.translate(3,8);
+  ctx.fillStyle='#8d8bbd';
+  ctx.shadowColor='#55447655'; ctx.shadowBlur=38; ctx.shadowOffsetY=23;
+  ctx.fill(shell);
+  ctx.restore();
+  for(let depth=7;depth>0;depth--) {
+    ctx.save(); ctx.translate(depth*.38,depth);
+    ctx.fillStyle=depth>4?'#9897bd':'#c5bfde'; ctx.fill(shell); ctx.restore();
+  }
+  ctx.fillStyle=glass; ctx.fill(shell);
+  ctx.strokeStyle='#ffffffca'; ctx.lineWidth=1.8; ctx.stroke(shell);
+  ctx.save();
+  ctx.clip(shell);
+  const sheen=ctx.createLinearGradient(-50,-30,15,67);
+  sheen.addColorStop(0,'#ffffff00'); sheen.addColorStop(.55,'#ffffff34'); sheen.addColorStop(1,'#ffffff04');
+  ctx.fillStyle=sheen; ctx.beginPath(); ctx.ellipse(-48,-44,160,64,-.24,0,2*Math.PI); ctx.fill();
+  ctx.strokeStyle='#ffffff64'; ctx.lineWidth=1; ctx.stroke();
+  ctx.restore();
+
+  function button(x,y,r,top,bottom) {
+    const fill=ctx.createLinearGradient(x-r,y-r,x+r,y+r);
+    fill.addColorStop(0,top); fill.addColorStop(1,bottom);
+    ctx.beginPath(); ctx.arc(x+1,y+2,r+1,0,Math.PI*2); ctx.fillStyle='#666681'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fillStyle=fill; ctx.fill();
+    ctx.strokeStyle='#fff9'; ctx.lineWidth=1; ctx.stroke();
+  }
+  ctx.save(); ctx.translate(-74,-16);
+  const cross=new Path2D('M-7 -20 H7 V-7 H20 V7 H7 V20 H-7 V7 H-20 V-7 H-7Z');
+  ctx.translate(0,2); ctx.fillStyle='#5a5776'; ctx.fill(cross); ctx.translate(0,-2);
+  ctx.fillStyle='#76748e'; ctx.fill(cross); ctx.strokeStyle='#f1f2ff'; ctx.stroke(cross); ctx.restore();
+  button(76,-35,8,'#ffecfa','#c58bbb');
+  button(92,-20,8,'#d5fcfa','#72adb2');
+  button(60,-20,8,'#e4dcff','#a397d6');
+  button(76,-5,8,'#fff2d9','#d6ae98');
+  for(const x of [-35,35]) {
+    button(x,12,16,'#c8c5df','#8e91ac');
+    button(x,10,11,'#9c9bb5','#77798c');
+  }
+  ctx.fillStyle='#9293af';
+  for(const x of [-9,4]){ctx.beginPath();ctx.roundRect(x,-26,8,3,2);ctx.fill();}
+}
+drawController();
+
+const previewRenderers = new Map([
+  ['tiles', tiles],
+  ['snake', snake]
+]);
+const previews = [];
+for (const canvas of document.querySelectorAll('canvas[data-game]')) {
+  const draw = previewRenderers.get(canvas.dataset.game);
+  if (draw) previews.push({ ctx: canvas.getContext('2d'), draw });
+}
+const toggle = document.querySelector('#motion-toggle');
+let paused = reducedMotion.matches;
+let elapsed = 0;
+let previousFrame = null;
+let animation = 0;
+
+function paintPreviews() {
+  // Hold the result briefly before replaying each demonstration.
+  for (const preview of previews) preview.draw(preview.ctx, elapsed % 2450);
+}
+
+function animate(now) {
+  if (previousFrame === null) previousFrame = now;
+  if (now - previousFrame >= 1000 / 30) {
+    elapsed += now - previousFrame;
+    previousFrame = now;
+    paintPreviews();
+  }
+  animation = requestAnimationFrame(animate);
+}
+
+function updatePlayback() {
+  cancelAnimationFrame(animation);
+  previousFrame = null;
+  toggle.textContent = paused ? 'Play previews' : 'Pause previews';
+  toggle.classList.toggle('paused', paused);
+  paintPreviews();
+  if (!paused && !document.hidden) animation = requestAnimationFrame(animate);
+}
+toggle.addEventListener('click', () => {
+  paused = !paused;
+  updatePlayback();
+});
+reducedMotion.addEventListener('change', () => {
+  paused = reducedMotion.matches;
+  updatePlayback();
+});
+document.addEventListener('visibilitychange', updatePlayback);
+updatePlayback();
+</script>
+</body>
+</html>
