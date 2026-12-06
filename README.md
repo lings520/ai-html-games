@@ -6,6 +6,7 @@ An offline collection of AI-generated HTML games. Download the repository and op
 
 | Game | Description | Model | Codex mode |
 | --- | --- | --- | --- |
+| [Northline](northline/) | Carve down an endless alpine slope and catch air over its crests in first person. | Codex (GPT-6 family) | Goal |
 | [Stillwater Fishing Club](stillwater/) | Reel in six lake species and their rare shiny variants. | GPT-6.2 Astra Extra High | Goal |
 | [2048 — Neon Shift](neon_2048/) | Classic 2048 with a neon palette and three undos per game. | GPT 6 Astra High | Unrecorded |
 | [Snake — One more bite.](pixel_snake/) | Classic Snake with greyscale pixel graphics and touch controls. | GPT-6 | Unrecorded |
@@ -17,6 +18,7 @@ ai-html-games/
 ├── index.html
 ├── LICENSE
 ├── README.md
+├── northline/                # First-person skiing, local assets and tests
 ├── stillwater/
 │   ├── index.html
 │   ├── assets/
