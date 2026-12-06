@@ -11,6 +11,10 @@ const LakeArt = (() => {
     const sx = x1 < x2 ? 1 : -1, sy = y1 < y2 ? 1 : -1;
     let error = dx + dy;
     ctx.fillStyle = color;
+    if (x1 === x2 || y1 === y2) {
+      ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), dx + 1, 1 - dy);
+      return;
+    }
     for (;;) {
       ctx.fillRect(x1, y1, 1, 1);
       if (x1 === x2 && y1 === y2) break;

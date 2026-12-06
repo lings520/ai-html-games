@@ -87,7 +87,7 @@ main { padding-top: 26px; padding-bottom: max(26px, env(safe-area-inset-bottom))
   display: inline-flex; align-items: center; justify-content: center;
   font-weight: 730; min-height: 50px;
 }
-.action { gap: 11px; min-width: 214px; padding: 9px 16px; font-size: 1rem; flex: none; white-space: nowrap; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.action { gap: 11px; min-width: 214px; padding: 9px 16px; font-size: 1rem; flex: none; white-space: nowrap; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
 .action .icon { width: 21px; height: 21px; }
 .action:hover:not([aria-disabled="true"]), .dialog-action:hover { background: #ffd18a; }
 .action:active:not([aria-disabled="true"]), .action.held, .dialog-action:active { transform: translateY(1px); border-bottom-width: 1px; }

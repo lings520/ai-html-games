@@ -43,6 +43,6 @@ The creator requested the pull request on December 6, 2026.
 
 Run `node stillwater/test-game.cjs` from the repository root to check casting and bite timing, line tension, escapes, catches across all six species, journal records, script syntax, and recovery after the canvas collapses.
 
-With Playwright and its Chromium browser installed, run `node stillwater/test-browser.cjs` to check mixed-key reeling and gauge placement. Set `STILLWATER_BROWSER_CHANNEL` to `msedge` to run the checks in an installed copy of Edge.
+With Playwright and its Chromium browser installed, run `node stillwater/test-browser.cjs` to check keyboard reeling, phone gauge placement, long-press text selection, recasting after an interrupted touch, and reel label updates. Set `STILLWATER_BROWSER_CHANNEL` to `msedge` to use an installed copy of Edge, or install Playwright's WebKit browser and set `STILLWATER_BROWSER` to `webkit`.
 
 Browser checks in Edge landed catches with a keyboard, mouse, and emulated phone touchscreen. Portrait and landscape checks kept the action button in view at widths down to 320 pixels. The checks also covered offline entry from the arcade, journal persistence after reload, session-only play with storage blocked, and automatic pausing.

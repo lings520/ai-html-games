@@ -11,7 +11,7 @@
   const inDialog = () => dialogs.some(dialog => dialog.open);
   let journal, canSave = true, soundOn = false, audio = null;
   let firstOfSpecies = false, recordBroken = false;
-  let strained = false, holdOwner = null, activePointer = null;
+  let strained = false, holdOwner = null, activePointer = null, pointerPhase = null;
   let frame = 0, previousTime = null, lastPaint = 0, lakeTime = 0;
 
   try {
@@ -237,7 +237,8 @@
         meter.firstElementChild.style.transform = 'scaleX(' + (value / 100) + ')';
       }
     }
-    byId('progress-text').textContent = progress + '%';
+    const progressText = byId('progress-text');
+    if (progressText.textContent !== progress + '%') progressText.textContent = progress + '%';
     const high = game.tension >= 0.72 || (strained && game.tension >= 0.59);
     if (high !== strained) {
       strained = high;
@@ -245,10 +246,12 @@
       controls();
     }
     byId('reel-hud').classList.toggle('strained', high);
-    byId('tension-text').textContent = high ? 'High!' : 'Steady';
+    const tensionText = byId('tension-text'), label = high ? 'High!' : 'Steady';
+    if (tensionText.textContent !== label) tensionText.textContent = label;
   }
 
   function phaseChanged() {
+    activePointer = null;
     holdOwner = null;
     strained = false;
     switch (game.phase) {
@@ -289,11 +292,14 @@
   }
 
   action.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || !event.isPrimary || activePointer !== null) return;
+    if (event.button !== 0 || !event.isPrimary) return;
+    pointerPhase = game.phase;
+    if (pointerPhase !== 'reeling') return;
+    if (activePointer !== null && action.hasPointerCapture(activePointer)) return;
     event.preventDefault();
     action.focus({ preventScroll: true });
     activePointer = event.pointerId;
-    action.setPointerCapture(event.pointerId);
+    try { action.setPointerCapture(event.pointerId); } catch { /* A window-level release also ends the hold. */ }
     press('pointer');
   });
 
@@ -302,16 +308,18 @@
     activePointer = null;
     release('pointer');
   }
-  action.addEventListener('pointerup', endPointer);
-  action.addEventListener('pointercancel', endPointer);
+  window.addEventListener('pointerup', endPointer, true);
+  window.addEventListener('pointercancel', endPointer, true);
   action.addEventListener('lostpointercapture', endPointer);
   action.addEventListener('contextmenu', event => event.preventDefault());
   action.addEventListener('click', event => {
-    // Assistive activation supplies a click without a physical press and release.
-    if (event.detail === 0) {
-      if (holdOwner === 'assistive') release('assistive');
-      else press('assistive');
-    }
+    // A reel hold can land or lose the fish before the finger lifts.
+    const startedIn = pointerPhase;
+    pointerPhase = null;
+    if ((event.detail > 0 || event.pointerType) && startedIn
+        && (startedIn === 'reeling' || startedIn !== game.phase)) return;
+    if (holdOwner === 'assistive') release('assistive');
+    else press('assistive');
   });
 
   document.addEventListener('keydown', event => {
