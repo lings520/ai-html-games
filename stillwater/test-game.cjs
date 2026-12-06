@@ -16,8 +16,8 @@ function advance(game, seconds) {
   for (let frame = 0; frame < Math.ceil(seconds / delta); frame++) game.step(delta);
 }
 
-function bite(roll = 0.1, size = 0.5) {
-  const choices = [roll, size, 0, 0.4];
+function bite(roll = 0.1, size = 0.5, shinyRoll = 0.5) {
+  const choices = [roll, size, 0, 0.4, shinyRoll];
   const game = new FishingGame(() => choices.shift() ?? 0);
   game.cast();
   advance(game, 2.2);
@@ -91,6 +91,34 @@ test('Every species is attainable at both ends of its weight range', () => {
     start += fish.chance;
   }
   assert.equal(start, 100);
+});
+
+test('Each species has an independent one-in-1024 shiny roll', () => {
+  let start = 0;
+  for (const fish of FISH) {
+    const speciesRoll = (start + fish.chance / 2) / 100;
+    const shiny = bite(speciesRoll, 0.35, 1 / 1024 - Number.EPSILON);
+    const regular = bite(speciesRoll, 0.35, 1 / 1024);
+    assert.equal(shiny.shiny, true);
+    assert.equal(regular.shiny, false);
+    assert.equal(shiny.fish.id, fish.id);
+    assert.equal(regular.fish.id, fish.id);
+    assert.equal(shiny.grams, regular.grams);
+    start += fish.chance;
+  }
+});
+
+test('Older journals retain counts and weights when shiny catches are added', () => {
+  const journal = readJournal(JSON.stringify({ bluegill: { count: 2, best: 520 } }));
+  assert.equal(journal.bluegill.shiny, 0);
+  recordCatch(journal, FISH[0], 430, true);
+  recordCatch(journal, FISH[0], 640);
+  const saved = readJournal(JSON.stringify(journal)).bluegill;
+  assert.deepEqual([saved.count, saved.best, saved.shiny], [4, 640, 1]);
+  for (const shiny of [-1, 2.5, 5, 'two']) {
+    const recovered = readJournal(JSON.stringify({ bluegill: { ...saved, shiny } })).bluegill;
+    assert.deepEqual([recovered.count, recovered.best, recovered.shiny], [4, 640, 0]);
+  }
 });
 
 test('Journal stores catches and personal bests and recovers damaged entries separately', () => {

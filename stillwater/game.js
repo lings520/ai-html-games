@@ -33,6 +33,8 @@ const FISH = [
   }
 ];
 
+const SHINY_ODDS = 1024;
+
 class FishingGame {
   constructor(random = Math.random) {
     this.random = random;
@@ -63,6 +65,7 @@ class FishingGame {
     this.grams = this.fish.minGrams + Math.round(this.random() * range);
     this.waitTime = 1.4 + this.random() * 2.6;
     this.castPosition = 0.60 + this.random() * 0.14;
+    this.shiny = this.random() < 1 / SHINY_ODDS;
     this.tension = 0;
     this.progress = 0;
     this.reason = '';
@@ -122,6 +125,7 @@ class FishingGame {
 }
 
 const JOURNAL_KEY = 'stillwater.fishing-club.v1';
+const SESSION_KEY = 'stillwater.session.v1';
 
 // Store only completed catches. A damaged entry cannot invalidate other species.
 function readJournal(raw) {
@@ -136,14 +140,17 @@ function readJournal(raw) {
     const entry = saved?.[fish.id];
     const valid = Number.isSafeInteger(entry?.count) && entry.count > 0
       && Number.isInteger(entry?.best) && entry.best >= fish.minGrams && entry.best <= fish.maxGrams;
-    journal[fish.id] = valid ? { count: entry.count, best: entry.best } : { count: 0, best: 0 };
+    const shiny = valid && Number.isSafeInteger(entry.shiny) && entry.shiny >= 0 && entry.shiny <= entry.count
+      ? entry.shiny : 0;
+    journal[fish.id] = valid ? { count: entry.count, best: entry.best, shiny } : { count: 0, best: 0, shiny: 0 };
   }
   return journal;
 }
 
-function recordCatch(journal, fish, grams) {
+function recordCatch(journal, fish, grams, shiny = false) {
   const entry = journal[fish.id];
   entry.count += 1;
+  if (shiny) entry.shiny += 1;
   entry.best = Math.max(entry.best, grams);
 }
 

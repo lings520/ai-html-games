@@ -16,13 +16,14 @@ before(async () => {
 });
 after(async () => { await browser?.close(); });
 
-async function openLake(t, options, { clock = false, init } = {}) {
-  const page = await browser.newPage({ reducedMotion: 'reduce', ...options });
-  t.after(() => page.close());
+async function openLake(t, options, { clock = false, init, random = 0.99 } = {}) {
+  const context = await browser.newContext({ reducedMotion: 'reduce', ...options });
+  t.after(() => context.close());
+  const page = await context.newPage();
   if (clock) await page.clock.install();
   if (init) await page.addInitScript(init);
   // Exercise a long cast, where the float is closest to a right-aligned panel.
-  await page.addInitScript(() => { Math.random = () => 0.99; });
+  await page.addInitScript(value => { Math.random = () => value; }, random);
   await page.goto(gameURL);
   return page;
 }
@@ -60,6 +61,63 @@ test('The reel gauges leave the float visible on a landscape phone', async t => 
 });
 
 const phone = { viewport: { width: 440, height: 956 }, isMobile: true, hasTouch: true };
+
+test('A shiny catch updates this tab and the lifetime species record exactly once', async t => {
+  const page = await openLake(t, phone, {
+    clock: true, random: 0,
+    init: () => {
+      if (localStorage.getItem('stillwater.fishing-club.v1') === null) {
+        localStorage.setItem('stillwater.fishing-club.v1', JSON.stringify({ bluegill: { count: 2, best: 690 } }));
+      }
+    }
+  });
+  const action = page.locator('#action'), session = page.locator('#session-toggle');
+  const card = page.getByRole('button', { name: /^Bluegill,/ });
+  assert.equal(await card.locator('.species-count').innerText(), '2 caught');
+  assert.equal(await card.locator('.species-best').innerText(), 'Best 0.69 kg');
+  assert.equal(await page.locator('#total-caught').innerText(), '0');
+
+  await action.tap();
+  await page.clock.runFor(2400);
+  await session.tap();
+  assert.equal(await page.locator('#session-tally').innerText(), '0 fish · 0 species');
+  await page.clock.runFor(5000);
+  assert.equal(await page.locator('.game-frame').getAttribute('data-phase'), 'bite');
+  await page.keyboard.press('Escape');
+  assert.equal(await session.getAttribute('aria-expanded'), 'false');
+  await action.tap();
+  await action.focus();
+  await page.keyboard.down('Space');
+  await page.clock.runFor(1350);
+  await page.keyboard.up('Space');
+  await page.clock.runFor(950);
+  await page.keyboard.down('Space');
+  await page.clock.runFor(1850);
+  await page.keyboard.up('Space');
+
+  assert.equal(await page.locator('#status-title').innerText(), 'Shiny Bluegill landed!');
+  await session.tap();
+  assert.equal(await page.locator('#session-tally').innerText(), '1 fish · 1 species');
+  assert.equal(await page.locator('#session-species li').textContent(), 'Bluegill1');
+  await card.tap();
+  assert.equal(await session.getAttribute('aria-expanded'), 'false');
+  assert.equal(await page.locator('#entry-count').innerText(), '3');
+  assert.equal(await page.locator('#entry-best').innerText(), '0.69 kg');
+  assert.equal(await page.locator('#entry-shiny').innerText(), '1');
+  assert.equal(await page.locator('#entry-shiny-art').isVisible(), true);
+  assert.equal(await page.evaluate(() => document.querySelector('#entry-sprite').toDataURL()
+    !== document.querySelector('#entry-shiny-sprite').toDataURL()), true);
+
+  await page.reload();
+  assert.equal(await page.locator('#total-caught').innerText(), '1');
+  assert.equal(await card.locator('.shiny-count').innerText(), '✦ 1 shiny');
+  const freshTab = await page.context().newPage();
+  try {
+    await freshTab.goto(gameURL);
+    assert.equal(await freshTab.locator('#total-caught').innerText(), '0');
+    assert.equal(await freshTab.locator('.species-count').first().innerText(), '3 caught');
+  } finally { await freshTab.close(); }
+});
 
 test('A long press on the action label cannot select its text', async t => {
   const page = await openLake(t, phone);

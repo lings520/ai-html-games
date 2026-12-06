@@ -22,24 +22,9 @@ Your current game, undo allowance, and best score are saved in this browser when
 
 Neon 2048 is inspired by Gabriele Cirulli’s *2048* (2014). [Original 2048 project](https://github.com/gabrielecirulli/2048)
 
-## Creation record
+## Creation credits
 
-- Tool: OpenAI Codex desktop app.
-- AI model and reasoning setting: **GPT 6 Astra High**, as confirmed by the creator.
-- Date: September 14, 2026.
-- Requested skill: `task-quality-control`.
-
-### Original game prompt
-
-The creator invoked the `task-quality-control` skill and supplied this prompt:
-
-> Make a 2048 game in HTML. Preserver the same gameplay experience and add a info/how-to-play toggle with animation showcasing how to play. Use neon/cyberpunk coloured themes. Allow restart and withdrawing a move but only for 3 times.
-
-### Repository and documentation prompt
-
-The creator invoked GitHub and supplied this follow-up prompt, including confirmation of the model and reasoning setting:
-
-> push the game to GitHub under neon_2048 and add a README inside to document the prompts I used  and AI model I used (GPT 6 Astra High) to create this game
+Model **GPT 6 Astra High**. Codex mode unrecorded.
 
 ## Verification
 
