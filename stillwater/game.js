@@ -33,7 +33,7 @@ const FISH = [
   }
 ];
 
-const SHINY_ODDS = 1024;
+const SHINY_ODDS = 1;
 
 class FishingGame {
   constructor(random = Math.random) {
