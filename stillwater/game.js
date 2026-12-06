@@ -125,7 +125,6 @@ class FishingGame {
 }
 
 const JOURNAL_KEY = 'stillwater.fishing-club.v1';
-const SESSION_KEY = 'stillwater.session.v1';
 
 // Store only completed catches. A damaged entry cannot invalidate other species.
 function readJournal(raw) {

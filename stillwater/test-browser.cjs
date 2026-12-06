@@ -168,16 +168,25 @@ test('An opened tab starts its own tally and keeps it on reload', async t => {
   assert.equal(await namedTab.locator('#total-caught').innerText(), '3');
 
   // Chromium's Duplicate tab restores history and storage into an unnamed tab without an opener.
-  const snapshot = await parent.evaluate(() => Object.entries(sessionStorage));
-  const duplicate = await parent.context().newPage();
-  await duplicate.addInitScript(entries => {
-    for (const [key, value] of entries) sessionStorage.setItem(key, value);
-    const getEntries = performance.getEntriesByType.bind(performance);
-    performance.getEntriesByType = type => type === 'navigation' ? [{ type: 'back_forward' }] : getEntries(type);
-  }, snapshot);
-  await duplicate.goto(gameURL);
-  assert.equal(await duplicate.locator('#total-caught').innerText(), '0');
+  async function duplicateCurrentTab() {
+    const snapshot = await parent.evaluate(() => Object.entries(sessionStorage));
+    const duplicate = await parent.context().newPage();
+    const initialURL = parent.url();
+    await duplicate.addInitScript(({ snapshot, initialURL }) => {
+      if (location.href !== initialURL) return;
+      for (const [key, value] of snapshot) sessionStorage.setItem(key, value);
+      const getEntries = performance.getEntriesByType.bind(performance);
+      performance.getEntriesByType = type => type === 'navigation' ? [{ type: 'back_forward' }] : getEntries(type);
+    }, { snapshot, initialURL });
+    await duplicate.goto(initialURL);
+    return duplicate;
+  }
+  const duplicateLake = await duplicateCurrentTab();
+  assert.equal(await duplicateLake.locator('#total-caught').innerText(), '0');
   await parent.goto(new URL('../index.html', gameURL).href);
+  const duplicateArcade = await duplicateCurrentTab();
+  await duplicateArcade.getByRole('link', { name: 'Play Stillwater Fishing Club' }).click();
+  assert.equal(await duplicateArcade.locator('#total-caught').innerText(), '0');
   await parent.goBack();
   assert.equal(await parent.locator('#total-caught').innerText(), '2');
   await parent.reload();

@@ -20,6 +20,7 @@ ai-html-games/
 ├── stillwater/
 │   ├── index.html
 │   ├── assets/
+│   ├── session.js
 │   ├── game.js
 │   ├── art.js
 │   ├── lake.js
