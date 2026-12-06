@@ -206,7 +206,7 @@ const LakeScene = (() => {
         ctx.globalAlpha = 1;
       }
       if (phase === 'landed') {
-        ctx.drawImage(fishSprite(game.fish.id), x-21, y-5, 25, 15);
+        ctx.drawImage(fishSprite(game.fish.id, game.shiny), x-21, y-5, 25, 15);
         for (const [dx,dy] of [[-15,-8],[5,5]]) {
           line(ctx, x+dx-1,y+dy,x+dx+1,y+dy,'#fff1b2');
           line(ctx, x+dx,y+dy-1,x+dx,y+dy+1,'#fff1b2');

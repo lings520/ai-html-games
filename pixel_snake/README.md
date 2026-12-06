@@ -20,21 +20,9 @@ The game pauses when the tab is hidden or the window loses focus. The browser sa
 
 Pixel Snake follows the classic Snake tradition, whose roots include Gremlin Industries’ *Blockade* (1976). [History of Snake](https://blogs.windows.com/devices/2010/11/25/the-evolution-of-snake/)
 
-## Creation record
+## Creation credits
 
-- Created with OpenAI Codex, based on GPT-6. The exact model variant and reasoning setting were not supplied in this task.
-- Date: September 15, 2026.
-- Requested skill: `task-quality-control`.
-
-### Original prompt
-
-> Make a Snake game in HTML. Follow the traditional gameplay but use black & white, greyscale, bit-style. Add a toggle to illustrate rules and how-to-play in animation.
-
-### Repository submission prompt
-
-On November 8, 2026:
-
-> Nice, can you raise a PR to add this game to the repository alongside the prompts I used.
+Model **GPT-6**. Codex mode unrecorded.
 
 ## Verification
 

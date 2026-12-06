@@ -11,6 +11,10 @@ const LakeArt = (() => {
     const sx = x1 < x2 ? 1 : -1, sy = y1 < y2 ? 1 : -1;
     let error = dx + dy;
     ctx.fillStyle = color;
+    if (x1 === x2 || y1 === y2) {
+      ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), dx + 1, 1 - dy);
+      return;
+    }
     for (;;) {
       ctx.fillRect(x1, y1, 1, 1);
       if (x1 === x2 && y1 === y2) break;
@@ -56,31 +60,37 @@ const LakeArt = (() => {
 
   const fishStyles = {
     bluegill: {
+      shinyColors: ['#352744','#655088','#ac82cd','#dab1e5','#fae2cf','#edaa92','#765289'],
       profile: [[10,13,15],[14,9,18],[19,6,21],[25,5,22],[30,7,20],[34,10,18],[37,12,15]],
       dorsal: [[14,10],[15,5],[17,7],[18,3],[20,5],[21,2],[23,4],[26,3],[29,7]],
       colors: ['#273b40','#497682','#72a7a7','#a6cbaf','#ecbc76','#d68952','#9a7149']
     },
     perch: {
+      shinyColors: ['#492c3b','#995166','#eb846e','#ffb585','#ffdbac','#e59772','#713e57'],
       profile: [[10,13,15],[15,10,17],[21,7,19],[28,7,19],[34,9,17],[39,12,15]],
       dorsal: [[14,10],[15,5],[17,7],[19,2],[20,5],[22,2],[23,6],[26,4],[28,8]],
       colors: ['#343f30','#74824a','#c0ac56','#e7ca68','#f6df92','#d98a48','#637044']
     },
     trout: {
+      shinyColors: ['#29374f','#426492','#76b6d4','#a5e2df','#e0f2e6','#8a9ed5','#455b8e'],
       profile: [[10,13,15],[16,10,17],[24,8,19],[31,8,18],[38,10,17],[43,12,14]],
       dorsal: [[18,10],[21,5],[24,4],[25,8],[29,9]],
       colors: ['#283d43','#637e77','#91b7a3','#c3d4ae','#dfd9b1','#d28981','#596e67']
     },
     bass: {
+      shinyColors: ['#252d4d','#414d86','#768bc3','#b1bde6','#e5e2cd','#8a78ae','#45375e'],
       profile: [[9,13,15],[13,11,17],[19,7,20],[26,6,21],[33,7,20],[38,9,18],[42,12,15]],
       dorsal: [[13,11],[15,6],[17,8],[19,3],[21,6],[23,2],[25,5],[29,4],[32,7]],
       colors: ['#2a392e','#61774c','#99ab67','#bdc791','#e1d7a3','#a99b64','#516840']
     },
     sturgeon: {
+      shinyColors: ['#412d35','#85504c','#bc7b67','#eebd9a','#ffdbac','#c38276','#714758'],
       profile: [[9,13,15],[15,11,16],[23,9,18],[31,9,18],[37,10,16],[41,12,15],[46,13,13]],
       dorsal: [[11,12],[13,7],[16,5],[17,11]],
       colors: ['#2b3948','#526982','#8199aa','#c2cbbd','#d2d2b9','#718597','#44596f']
     },
     koi: {
+      shinyColors: ['#203d42','#387c78','#70c7a9','#b0e8c6','#f1efd0','#83cfc1','#347e78'],
       profile: [[11,13,16],[16,10,19],[22,7,20],[28,6,20],[35,8,18],[40,11,16],[42,12,14]],
       dorsal: [[15,11],[18,6],[22,4],[27,3],[30,5],[30,8]],
       colors: ['#573d2a','#be803b','#eeb750','#ffdc79','#ffebaf','#f3c16a','#b77537']
@@ -88,14 +98,15 @@ const LakeArt = (() => {
   };
 
   const fishCache = new Map();
-  function fishSprite(id) {
-    if (fishCache.has(id)) return fishCache.get(id);
+  function fishSprite(id, shiny = false) {
+    const key = shiny ? id + '-shiny' : id;
+    if (fishCache.has(key)) return fishCache.get(key);
     const sprite = document.createElement('canvas');
     sprite.width = 49;
     sprite.height = 29;
     const ctx = sprite.getContext('2d');
-    const { profile, dorsal, colors } = fishStyles[id];
-    const [ink, back, flank, light, belly, fin, marks] = colors;
+    const { profile, dorsal, colors, shinyColors } = fishStyles[id];
+    const [ink, back, flank, light, belly, fin, marks] = shiny ? shinyColors : colors;
     const tail = id === 'koi' ? [[13,12],[7,10],[1,6],[2,12],[6,15],[1,22],[8,20],[14,16]]
       : [[12,12],[7,11],[2,id === 'sturgeon' ? 4 : 8],[3,13],[5,15],[2,20],[7,19],[13,16]];
     polygon(ctx, tail, fin, ink);
@@ -139,7 +150,10 @@ const LakeArt = (() => {
     line(ctx, nose - 3, 14, nose, 13, marks);
     if (id === 'bluegill') line(ctx, eye - 4, 12, eye - 3, 14, '#365f79');
     if (id === 'sturgeon' || id === 'koi') line(ctx, nose - 2, 15, nose - 3, 17, light);
-    fishCache.set(id, sprite);
+    if (shiny) {
+      bitmap(ctx, ['..*..','..*..','**+**','..*..','..*..'], { '*':'#f4db98', '+':'#fff9de' }, 38, 2);
+    }
+    fishCache.set(key, sprite);
     return sprite;
   }
 
@@ -204,12 +218,12 @@ const LakeArt = (() => {
     ctx.fillStyle = '#abd2b7'; ctx.fillRect(2,25,2,1); ctx.fillRect(6,24,1,1);
   }
 
-  function statusArt(canvas, fishId) {
+  function statusArt(canvas, fishId, shiny = false) {
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingEnabled = false;
     if (fishId) {
-      ctx.drawImage(fishSprite(fishId), 0, 3, 30, 20);
+      ctx.drawImage(fishSprite(fishId, shiny), 0, 3, 30, 20);
       return;
     }
     ctx.save();

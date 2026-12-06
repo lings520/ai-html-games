@@ -9,9 +9,13 @@
   const activePhases = ['casting', 'waiting', 'bite', 'reeling'];
   const dialogs = [...document.querySelectorAll('dialog')];
   const inDialog = () => dialogs.some(dialog => dialog.open);
+  const sessionPanel = byId('session-panel');
+  const sessionToggle = byId('session-toggle');
+  let session;
+  try { session = readJournal(sessionStorage.getItem(SESSION_KEY)); } catch { session = readJournal(null); }
   let journal, canSave = true, soundOn = false, audio = null;
   let firstOfSpecies = false, recordBroken = false;
-  let strained = false, holdOwner = null, activePointer = null;
+  let strained = false, holdOwner = null, activePointer = null, pointerPhase = null;
   let frame = 0, previousTime = null, lastPaint = 0, lakeTime = 0;
 
   try {
@@ -76,6 +80,24 @@
   LakeArt.icon(document.querySelector('.location .icon'), 'pin', '#f0c57e');
   soundButton();
 
+  function setSessionOpen(open) {
+    sessionPanel.hidden = !open;
+    sessionToggle.setAttribute('aria-expanded', String(open));
+    previousTime = null;
+    if (open) {
+      release();
+      cancelAnimationFrame(frame);
+      frame = 0;
+    } else schedule();
+  }
+
+  sessionToggle.addEventListener('click', () => setSessionOpen(sessionPanel.hidden));
+  function closeSessionOutside(event) {
+    if (!sessionPanel.hidden && !byId('session-catches').contains(event.target)) setSessionOpen(false);
+  }
+  document.addEventListener('pointerdown', closeSessionOutside, true);
+  document.addEventListener('focusin', closeSessionOutside);
+
   function openDialog(dialog) {
     release();
     cancelAnimationFrame(frame);
@@ -114,8 +136,8 @@
     });
   }
 
-  function drawFishTile(canvas, id) {
-    const sprite = LakeArt.fishSprite(id);
+  function drawFishTile(canvas, id, shiny = false) {
+    const sprite = LakeArt.fishSprite(id, shiny);
     canvas.width = sprite.width;
     canvas.height = sprite.height;
     canvas.getContext('2d').drawImage(sprite, 0, 0);
@@ -129,6 +151,10 @@
     byId('entry-note').textContent = fish.note;
     byId('entry-count').textContent = journal[fish.id].count;
     byId('entry-best').textContent = journal[fish.id].best ? weightLabel(journal[fish.id].best) : '—';
+    const shiny = journal[fish.id].shiny;
+    byId('entry-shiny').textContent = shiny;
+    byId('entry-shiny-art').hidden = byId('regular-caption').hidden = shiny === 0;
+    if (shiny) drawFishTile(byId('entry-shiny-sprite'), fish.id, true);
     drawFishTile(byId('entry-sprite'), fish.id);
     openDialog(entry);
   }
@@ -140,30 +166,49 @@
     card.dataset.rarity = fish.rarity;
     card.innerHTML = '<span class="specimen-art"><canvas aria-hidden="true"></canvas></span>'
       + '<span class="specimen-name"></span><span class="rarity"></span>'
+      + '<span class="specimen-stats"><span class="species-count"></span><span class="species-best"></span><span class="shiny-count" hidden></span></span>'
       + '<canvas class="specimen-mark" aria-hidden="true" hidden></canvas>';
     card.querySelector('.specimen-name').textContent = fish.name;
     card.querySelector('.rarity').textContent = fish.rarity;
-    drawFishTile(card.querySelector('.specimen-art canvas'), fish.id);
     LakeArt.icon(card.querySelector('.specimen-mark'), 'check', '#b9d79e');
     card.addEventListener('click', () => showEntry(fish));
     byId('species-grid').append(card);
     return card;
   });
 
+  function updateSession() {
+    const caught = FISH.filter(fish => session[fish.id].count > 0);
+    const total = caught.reduce((sum, fish) => sum + session[fish.id].count, 0);
+    byId('total-caught').textContent = total;
+    byId('session-tally').textContent = total + ' fish · ' + caught.length + ' species';
+    byId('session-species').replaceChildren(...caught.map(fish => {
+      const row = document.createElement('li'), count = document.createElement('b');
+      count.textContent = session[fish.id].count;
+      row.append(fish.name, count);
+      return row;
+    }));
+  }
+
   function updateJournal() {
-    let total = 0, found = 0, best = 0, biggestName = '';
+    let found = 0, best = 0, biggestName = '';
     FISH.forEach((fish, index) => {
       const entry = journal[fish.id], caught = entry.count > 0;
       const card = cards[index];
       card.classList.toggle('collected', caught);
       card.querySelector('.specimen-mark').hidden = !caught;
+      const bestLabel = entry.best ? weightLabel(entry.best) : '—';
+      card.querySelector('.species-count').textContent = entry.count + ' caught';
+      card.querySelector('.species-best').textContent = 'Best ' + bestLabel;
+      const shinyLabel = card.querySelector('.shiny-count');
+      shinyLabel.hidden = !entry.shiny;
+      shinyLabel.textContent = '✦ ' + entry.shiny + ' shiny';
+      drawFishTile(card.querySelector('.specimen-art canvas'), fish.id, entry.shiny > 0);
       card.setAttribute('aria-label', fish.name + ', ' + fish.rarity + ', '
-        + (caught ? entry.count + ' caught' : 'undiscovered') + '. Open journal entry.');
+        + (caught ? entry.count + ' caught, best ' + bestLabel : 'undiscovered')
+        + (entry.shiny ? ', ' + entry.shiny + ' shiny' : '') + '. Open journal entry.');
       if (caught) found++;
       if (entry.best > best) { best = entry.best; biggestName = fish.name; }
-      total += entry.count;
     });
-    byId('total-caught').textContent = total;
     byId('collection-text').textContent = found + ' / ' + FISH.length + ' species';
     [...byId('collection-marks').children].forEach((mark, index) => mark.classList.toggle('filled', index < found));
     byId('best-catch').textContent = best ? biggestName + ' · ' + weightLabel(best) : '—';
@@ -178,7 +223,10 @@
     const entry = journal[game.fish.id];
     firstOfSpecies = entry.count === 0;
     recordBroken = game.grams > entry.best;
-    recordCatch(journal, game.fish, game.grams);
+    recordCatch(session, game.fish, game.grams, game.shiny);
+    try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch { /* This visit still counts in memory. */ }
+    updateSession();
+    recordCatch(journal, game.fish, game.grams, game.shiny);
     if (canSave) {
       try { localStorage.setItem(JOURNAL_KEY, JSON.stringify(journal)); } catch { canSave = false; }
     }
@@ -213,7 +261,7 @@
         detail = strained ? 'Let go to lower the line tension.' : 'Hold to reel. Release to ease tension.';
         label = game.held ? (holdOwner === 'assistive' ? 'Release reel' : 'Reeling…') : 'Hold to reel'; break;
       case 'landed':
-        title = game.fish.name + ' landed!';
+        title = (game.shiny ? 'Shiny ' : '') + game.fish.name + ' landed!';
         detail = weightLabel(game.grams) + (firstOfSpecies ? ' · New species in your journal.' : recordBroken ? ' · A personal best for this species.' : ' · Added to your journal.');
         label = 'Cast again'; break;
       case 'missed':
@@ -237,7 +285,8 @@
         meter.firstElementChild.style.transform = 'scaleX(' + (value / 100) + ')';
       }
     }
-    byId('progress-text').textContent = progress + '%';
+    const progressText = byId('progress-text');
+    if (progressText.textContent !== progress + '%') progressText.textContent = progress + '%';
     const high = game.tension >= 0.72 || (strained && game.tension >= 0.59);
     if (high !== strained) {
       strained = high;
@@ -245,10 +294,12 @@
       controls();
     }
     byId('reel-hud').classList.toggle('strained', high);
-    byId('tension-text').textContent = high ? 'High!' : 'Steady';
+    const tensionText = byId('tension-text'), label = high ? 'High!' : 'Steady';
+    if (tensionText.textContent !== label) tensionText.textContent = label;
   }
 
   function phaseChanged() {
+    activePointer = null;
     holdOwner = null;
     strained = false;
     switch (game.phase) {
@@ -265,13 +316,13 @@
     document.querySelector('.game-frame').dataset.phase = game.phase;
     byId('reel-hud').hidden = game.phase !== 'reeling';
     if (game.phase === 'reeling') gauges();
-    LakeArt.statusArt(byId('status-art'), game.phase === 'landed' ? game.fish.id : null);
+    LakeArt.statusArt(byId('status-art'), game.phase === 'landed' ? game.fish.id : null, game.shiny);
     controls();
     scene.draw(game, reducedMotion.matches ? 0 : lakeTime);
   }
 
   function press(owner) {
-    if (inDialog() || document.hidden) return;
+    if (!sessionPanel.hidden || inDialog() || document.hidden) return;
     enableAudio();
     const before = game.phase;
     if (before === 'bite') game.hook();
@@ -289,11 +340,18 @@
   }
 
   action.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || !event.isPrimary || activePointer !== null) return;
+    if (event.button !== 0 || !event.isPrimary) return;
+    pointerPhase = game.phase;
+    if (pointerPhase === 'bite') {
+      press('pointer');
+      return;
+    }
+    if (pointerPhase !== 'reeling') return;
+    if (activePointer !== null && action.hasPointerCapture(activePointer)) return;
     event.preventDefault();
     action.focus({ preventScroll: true });
     activePointer = event.pointerId;
-    action.setPointerCapture(event.pointerId);
+    try { action.setPointerCapture(event.pointerId); } catch { /* A window-level release also ends the hold. */ }
     press('pointer');
   });
 
@@ -302,19 +360,25 @@
     activePointer = null;
     release('pointer');
   }
-  action.addEventListener('pointerup', endPointer);
-  action.addEventListener('pointercancel', endPointer);
+  window.addEventListener('pointerup', endPointer, true);
+  window.addEventListener('pointercancel', endPointer, true);
   action.addEventListener('lostpointercapture', endPointer);
   action.addEventListener('contextmenu', event => event.preventDefault());
   action.addEventListener('click', event => {
-    // Assistive activation supplies a click without a physical press and release.
-    if (event.detail === 0) {
-      if (holdOwner === 'assistive') release('assistive');
-      else press('assistive');
-    }
+    // Hook and reel gestures already acted on press. A release belongs to that gesture.
+    const startedIn = pointerPhase;
+    pointerPhase = null;
+    if ((event.detail > 0 || event.pointerType) && startedIn
+        && (startedIn === 'bite' || startedIn === 'reeling' || startedIn !== game.phase)) return;
+    if (holdOwner === 'assistive') release('assistive');
+    else press('assistive');
   });
 
   document.addEventListener('keydown', event => {
+    if (!sessionPanel.hidden) {
+      if (event.key === 'Escape') { setSessionOpen(false); sessionToggle.focus(); }
+      return;
+    }
     if (inDialog() || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.code !== 'Space' && !(event.key === 'Enter' && event.target === action)) return;
     const otherControl = event.target.closest?.('button, a, input, select, textarea, [contenteditable="true"]');
@@ -327,14 +391,14 @@
   });
 
   function schedule() {
-    if (frame || document.hidden || inDialog()) return;
+    if (frame || document.hidden || inDialog() || !sessionPanel.hidden) return;
     if (reducedMotion.matches && !activePhases.includes(game.phase)) return;
     frame = requestAnimationFrame(tick);
   }
 
   function tick(now) {
     frame = 0;
-    if (document.hidden || inDialog()) return;
+    if (document.hidden || inDialog() || !sessionPanel.hidden) return;
     const seconds = previousTime === null ? 0 : Math.min((now - previousTime) / 1000, 0.12);
     previousTime = now;
     const before = game.phase;
@@ -370,6 +434,7 @@
   if (window.ResizeObserver) new ResizeObserver(resize).observe(byId('lake'));
   else window.addEventListener('resize', resize);
   reducedMotion.addEventListener('change', () => { previousTime = null; resize(); schedule(); });
+  updateSession();
   updateJournal();
   phaseChanged();
   schedule();
