@@ -12,7 +12,22 @@
   const sessionPanel = byId('session-panel');
   const sessionToggle = byId('session-toggle');
   let session;
-  try { session = readJournal(sessionStorage.getItem(SESSION_KEY)); } catch { session = readJournal(null); }
+  try {
+    if (window.opener) {
+      // Popups copy sessionStorage. Their own target name survives reloads and trips back to the arcade.
+      if (!window.name) window.name = 'stillwater-' + crypto.getRandomValues(new Uint32Array(4)).join('-');
+      const ownerKey = SESSION_KEY + '.window';
+      const previousOwner = sessionStorage.getItem(ownerKey);
+      if (previousOwner !== window.name) {
+        // An older game build could save a tally without an owner. Keep it on reload or history restore.
+        const navigationType = performance.getEntriesByType('navigation')[0]?.type;
+        const restoringOldTally = previousOwner === null && ['reload', 'back_forward'].includes(navigationType);
+        if (!restoringOldTally) sessionStorage.removeItem(SESSION_KEY);
+        sessionStorage.setItem(ownerKey, window.name);
+      }
+    }
+    session = readJournal(sessionStorage.getItem(SESSION_KEY));
+  } catch { session = readJournal(null); }
   let journal, canSave = true, soundOn = false, audio = null;
   let firstOfSpecies = false, recordBroken = false;
   let strained = false, holdOwner = null, activePointer = null, pointerPhase = null;
@@ -342,6 +357,10 @@
   action.addEventListener('pointerdown', event => {
     if (event.button !== 0 || !event.isPrimary) return;
     pointerPhase = game.phase;
+    if (pointerPhase === 'bite') {
+      press('pointer');
+      return;
+    }
     if (pointerPhase !== 'reeling') return;
     if (activePointer !== null && action.hasPointerCapture(activePointer)) return;
     event.preventDefault();
@@ -361,11 +380,11 @@
   action.addEventListener('lostpointercapture', endPointer);
   action.addEventListener('contextmenu', event => event.preventDefault());
   action.addEventListener('click', event => {
-    // A reel hold can land or lose the fish before the finger lifts.
+    // Hook and reel gestures already acted on press. A release belongs to that gesture.
     const startedIn = pointerPhase;
     pointerPhase = null;
     if ((event.detail > 0 || event.pointerType) && startedIn
-        && (startedIn === 'reeling' || startedIn !== game.phase)) return;
+        && (startedIn === 'bite' || startedIn === 'reeling' || startedIn !== game.phase)) return;
     if (holdOwner === 'assistive') release('assistive');
     else press('assistive');
   });

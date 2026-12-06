@@ -119,6 +119,55 @@ test('A shiny catch updates this tab and the lifetime species record exactly onc
   } finally { await freshTab.close(); }
 });
 
+test('Pressing Hook fish before the deadline hooks once, even if released after it', async t => {
+  const page = await openLake(t, phone, { clock: true, random: 0 });
+  const frame = page.locator('.game-frame'), action = page.locator('#action');
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 1000)));
+  await page.keyboard.press('Space');
+  // With this cast the bite starts just after 2.12 s and expires about 4.3 s later.
+  await page.clock.runFor(6300);
+  assert.equal(await frame.getAttribute('data-phase'), 'bite');
+  await action.hover();
+  await page.mouse.down();
+  assert.equal(await frame.getAttribute('data-phase'), 'reeling');
+  await page.clock.runFor(300);
+  await page.mouse.up();
+  assert.equal(await frame.getAttribute('data-phase'), 'reeling');
+  assert.equal(await action.getAttribute('aria-pressed'), 'false');
+});
+
+test('An opened tab starts its own tally and keeps it on reload', async t => {
+  const parent = await openLake(t, phone);
+  const seed = async (page, count) => page.evaluate(n => {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({ bluegill: { count: n, best: 520, shiny: 0 } }));
+  }, count);
+  await seed(parent, 2);
+  await parent.reload();
+  assert.equal(await parent.locator('#total-caught').innerText(), '2');
+  const opened = parent.waitForEvent('popup');
+  await parent.evaluate(() => { window.open(location.href, '_blank'); });
+  const child = await opened;
+  assert.equal(await child.locator('#total-caught').innerText(), '0');
+  await seed(child, 1);
+  await child.reload();
+  assert.equal(await child.locator('#total-caught').innerText(), '1');
+  await child.goto(new URL('../index.html', gameURL).href);
+  await child.getByRole('link', { name: 'Play Stillwater Fishing Club' }).click();
+  assert.equal(await child.locator('#total-caught').innerText(), '1');
+
+  const nextPopup = child.waitForEvent('popup');
+  await child.evaluate(() => { window.open(location.href, 'fishing-trip'); });
+  const namedTab = await nextPopup;
+  assert.equal(await namedTab.locator('#total-caught').innerText(), '0');
+  assert.equal(await namedTab.evaluate(() => window.name), 'fishing-trip');
+  await seed(namedTab, 3);
+  await namedTab.evaluate(() => sessionStorage.removeItem(SESSION_KEY + '.window'));
+  await namedTab.reload();
+  assert.equal(await namedTab.locator('#total-caught').innerText(), '3');
+  await parent.reload();
+  assert.equal(await parent.locator('#total-caught').innerText(), '2');
+});
+
 test('A long press on the action label cannot select its text', async t => {
   const page = await openLake(t, phone);
   const selection = await page.locator('#action-label').evaluate(label => {
