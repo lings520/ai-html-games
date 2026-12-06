@@ -147,6 +147,7 @@ test('An opened tab starts its own tally and keeps it on reload', async t => {
   const opened = parent.waitForEvent('popup');
   await parent.evaluate(() => { window.open(location.href, '_blank'); });
   const child = await opened;
+  await child.locator('.game-frame[data-phase="ready"]').waitFor();
   assert.equal(await child.locator('#total-caught').innerText(), '0');
   await seed(child, 1);
   await child.reload();
@@ -158,12 +159,27 @@ test('An opened tab starts its own tally and keeps it on reload', async t => {
   const nextPopup = child.waitForEvent('popup');
   await child.evaluate(() => { window.open(location.href, 'fishing-trip'); });
   const namedTab = await nextPopup;
+  await namedTab.locator('.game-frame[data-phase="ready"]').waitFor();
   assert.equal(await namedTab.locator('#total-caught').innerText(), '0');
   assert.equal(await namedTab.evaluate(() => window.name), 'fishing-trip');
   await seed(namedTab, 3);
   await namedTab.evaluate(() => sessionStorage.removeItem(SESSION_KEY + '.window'));
   await namedTab.reload();
   assert.equal(await namedTab.locator('#total-caught').innerText(), '3');
+
+  // Chromium's Duplicate tab restores history and storage into an unnamed tab without an opener.
+  const snapshot = await parent.evaluate(() => Object.entries(sessionStorage));
+  const duplicate = await parent.context().newPage();
+  await duplicate.addInitScript(entries => {
+    for (const [key, value] of entries) sessionStorage.setItem(key, value);
+    const getEntries = performance.getEntriesByType.bind(performance);
+    performance.getEntriesByType = type => type === 'navigation' ? [{ type: 'back_forward' }] : getEntries(type);
+  }, snapshot);
+  await duplicate.goto(gameURL);
+  assert.equal(await duplicate.locator('#total-caught').innerText(), '0');
+  await parent.goto(new URL('../index.html', gameURL).href);
+  await parent.goBack();
+  assert.equal(await parent.locator('#total-caught').innerText(), '2');
   await parent.reload();
   assert.equal(await parent.locator('#total-caught').innerText(), '2');
 });

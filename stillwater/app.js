@@ -11,23 +11,32 @@
   const inDialog = () => dialogs.some(dialog => dialog.open);
   const sessionPanel = byId('session-panel');
   const sessionToggle = byId('session-toggle');
-  let session;
+  let session = readJournal(null);
   try {
+    const ownerKey = SESSION_KEY + '.window';
+    const previousOwner = sessionStorage.getItem(ownerKey);
+    const navigationType = performance.getEntriesByType('navigation')[0]?.type;
     if (window.opener) {
-      // Popups copy sessionStorage. Their own target name survives reloads and trips back to the arcade.
+      // Popups copy storage but have their own target name, including across reloads.
       if (!window.name) window.name = 'stillwater-' + crypto.getRandomValues(new Uint32Array(4)).join('-');
-      const ownerKey = SESSION_KEY + '.window';
-      const previousOwner = sessionStorage.getItem(ownerKey);
-      if (previousOwner !== window.name) {
-        // An older game build could save a tally without an owner. Keep it on reload or history restore.
-        const navigationType = performance.getEntriesByType('navigation')[0]?.type;
-        const restoringOldTally = previousOwner === null && ['reload', 'back_forward'].includes(navigationType);
-        if (!restoringOldTally) sessionStorage.removeItem(SESSION_KEY);
-        sessionStorage.setItem(ownerKey, window.name);
-      }
+      const restoringOldTally = previousOwner === null && ['reload', 'back_forward'].includes(navigationType);
+      if (previousOwner !== window.name && !restoringOldTally) sessionStorage.removeItem(SESSION_KEY);
+      sessionStorage.setItem(ownerKey, window.name);
+    } else {
+      // Duplicate tab copies an active document's marker. Leaving this page in the same tab clears it.
+      if (navigationType === 'back_forward' && previousOwner !== null) sessionStorage.removeItem(SESSION_KEY);
+      const markSessionActive = active => {
+        try {
+          if (active) sessionStorage.setItem(ownerKey, '');
+          else sessionStorage.removeItem(ownerKey);
+        } catch { /* Storage can become unavailable after the page loads. */ }
+      };
+      markSessionActive(true);
+      window.addEventListener('pagehide', () => markSessionActive(false));
+      window.addEventListener('pageshow', event => { if (event.persisted) markSessionActive(true); });
     }
     session = readJournal(sessionStorage.getItem(SESSION_KEY));
-  } catch { session = readJournal(null); }
+  } catch { /* The session still works in memory when storage is unavailable. */ }
   let journal, canSave = true, soundOn = false, audio = null;
   let firstOfSpecies = false, recordBroken = false;
   let strained = false, holdOwner = null, activePointer = null, pointerPhase = null;
