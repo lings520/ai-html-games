@@ -320,10 +320,10 @@
     const otherControl = event.target.closest?.('button, a, input, select, textarea, [contenteditable="true"]');
     if (otherControl && otherControl !== action) return;
     event.preventDefault();
-    if (!event.repeat) press('keyboard');
+    if (!event.repeat) press(event.code || event.key);
   });
   document.addEventListener('keyup', event => {
-    if (event.code === 'Space' || event.key === 'Enter') release('keyboard');
+    if (event.code === 'Space' || event.key === 'Enter') release(event.code || event.key);
   });
 
   function schedule() {

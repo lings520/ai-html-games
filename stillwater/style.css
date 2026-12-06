@@ -102,7 +102,7 @@ kbd {
 .game-frame[data-phase="bite"] .float-tile, .game-frame[data-phase="landed"] .float-tile { border-color: #dbad68; }
 .game-frame[data-phase="bite"] .status h2, .game-frame[data-phase="landed"] .status h2 { color: #ffd48c; }
 .reel-hud {
-  position: absolute; z-index: 1; right: 16px; bottom: 14px; width: 228px;
+  position: absolute; z-index: 1; right: 16px; top: 58px; width: 228px;
   padding: 12px 14px; border: 1px solid #99ae90; border-radius: 5px; background: #182b24f5;
   box-shadow: 0 2px 0 #153b3780; pointer-events: none;
 }
@@ -244,7 +244,7 @@ dialog h2 { margin: 0; font-size: 1.55rem; letter-spacing: -.03em; line-height: 
   .specimen-name { font-size: .88rem; line-height: 1.2; }
   .specimen .rarity { margin-top: 4px; font-size: .75rem; }
   .rarity::before { width: 4px; height: 4px; margin-right: 5px; }
-  .reel-hud { width: 164px; top: 47px; right: 9px; bottom: auto; padding: 9px; }
+  .reel-hud { width: 164px; top: 47px; right: 9px; padding: 9px; }
   .gauge-title, .gauge-title strong { font-size: .75rem; }
   .track { height: 4px; margin: 3px 0 6px; }
   .journal-foot { gap: 8px; font-size: .75rem; margin-top: 15px; padding-top: 12px; }
@@ -273,6 +273,12 @@ dialog h2 { margin: 0; font-size: 1.55rem; letter-spacing: -.03em; line-height: 
   .lake { height: clamp(108px, calc(100vh - 132px), 320px); height: clamp(108px, calc(100svh - 132px), 320px); }
   .lake-hud { inset: 7px 8px auto; }
   .location, .catch-count { min-height: 26px; padding: 3px 8px; font-size: .75rem; }
+  .reel-hud {
+    top: 40px; right: 8px; width: min(320px, calc(100% - 16px)); padding: 6px 9px;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 4px;
+    grid-auto-flow: column; gap: 4px 12px;
+  }
+  .reel-hud .track { height: 4px; margin: 0; }
   .control-deck { flex-direction: row; align-items: center; gap: 10px; min-height: 61px; padding: 7px 11px; }
   .float-tile { width: 37px; height: 37px; }
   .float-tile canvas { width: 30px; }

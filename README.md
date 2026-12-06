@@ -4,6 +4,8 @@ An offline collection of AI-generated HTML games. Download the repository and op
 
 **2048 — Neon Shift** was generated from a single, one-shot prompt. **Snake — One more bite.** began with an initial prompt and received follow-up edits for compatibility and bug fixes. Those edits keep the board and arrow pad together on short screens and make all four arrows tappable in narrow landscape windows.
 
+Most of **Stillwater Fishing Club** came from a single, one-shot prompt. Follow-up bug fixes addressed canvas resizing, the reel gauges on landscape phones, and keyboard reeling.
+
 Each game's README records its original prompt, model details, and controls.
 
 ## Games
@@ -30,6 +32,7 @@ ai-html-games/
 │   ├── app.js
 │   ├── style.css
 │   ├── README.md
+│   ├── test-browser.cjs
 │   └── test-game.cjs
 ├── neon_2048/
 │   ├── index.html

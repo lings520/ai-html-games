@@ -114,3 +114,24 @@ test('Journal stores catches and personal bests and recovers damaged entries sep
 test('All browser scripts parse as standalone classic scripts', () => {
   for (const file of ['game.js','art.js','lake.js','app.js']) new vm.Script(read(file));
 });
+
+test('The scene skips collapsed layouts and draws again when the lake becomes visible', () => {
+  const bounds = { width: 0, height: 0 };
+  let frames = 0;
+  const ctx = {
+    clearRect() { frames++; }, drawImage() {}, fillRect() {}, save() {}, restore() {}, translate() {}
+  };
+  const canvas = () => ({ getContext: () => ctx, getBoundingClientRect: () => bounds });
+  const sandbox = vm.createContext({ screenCanvas: canvas(), document: { createElement: canvas } });
+  // A timeout catches a nonterminating pixel loop without hanging the test runner.
+  const run = code => vm.runInContext(code, sandbox, { timeout: 1000 });
+  run(read('art.js') + '\n' + read('lake.js') + '\nconst scene = new LakeScene(screenCanvas);');
+  for (const [width, height, visible] of [
+    [0, 0, false], [320, 218, true], [0, 218, false], [320, 0, false], [640, 188, true]
+  ]) {
+    Object.assign(bounds, { width, height });
+    const before = frames;
+    run("scene.resize(); scene.draw({ phase: 'ready', tension: 0 }, 0);");
+    assert.equal(frames - before, visible ? 1 : 0, width + 'x' + height);
+  }
+});

@@ -138,11 +138,16 @@ const LakeScene = (() => {
     resize() {
       const rect = this.canvas.getBoundingClientRect();
       const h = 172;
-      const w = Math.max(1, Math.round(h * rect.width / Math.max(1, rect.height)));
+      const w = rect.height > 0 ? Math.round(h * rect.width / rect.height) : 0;
+      this.end = Math.round(w * (w < 290 ? 0.32 : 0.29));
+      // A collapsed preview has no dock to project onto the pixel grid.
+      if (this.end < 1) {
+        this.hand = null;
+        return;
+      }
       this.canvas.width = this.foreground.width = w;
       this.canvas.height = this.foreground.height = h;
       const ctx = this.foreground.getContext('2d');
-      this.end = Math.round(w * (w < 290 ? 0.32 : 0.29));
       const feet = dock(ctx, this.end, h);
       const left = this.end - 35, top = feet - 38;
       line(ctx, left+4, feet, left+25, feet-1, '#6e6048');
@@ -152,6 +157,7 @@ const LakeScene = (() => {
     }
 
     draw(game, time) {
+      if (!this.hand) return;
       const ctx = this.ctx, w = this.canvas.width, h = this.canvas.height;
       ctx.clearRect(0, 0, w, h);
       drawWater(ctx, w, h, time);

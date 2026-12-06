@@ -20,6 +20,8 @@ Select a species in the journal to see its catch count and heaviest weight. The 
 
 Created in OpenAI Codex goal mode with **GPT-6.2 Astra Extra High** on December 1, 2026. The built-in image generator produced [the lake background](assets/pinefall-lake.png). JavaScript draws the dock, angler, tackle, fish sprites, and interface artwork. [The arcade preview](assets/dock.jpg) is a still from the game.
 
+The original one-shot prompt produced most of the game. Later bug fixes let the lake redraw after its container collapses, kept the reel gauges clear of the float on landscape phones, and made a held reel respond only to the key that started it.
+
 ### Original prompt
 
 > Build a fishing game in a bit style using HTML and JavaScript. Make this compatible for both PC and mobile devices.
@@ -39,6 +41,8 @@ The creator requested the pull request on December 6, 2026.
 
 ## Verification
 
-Run `node stillwater/test-game.cjs` from the repository root to check casting and bite timing, line tension, escapes, catches across all six species, journal records, and script syntax.
+Run `node stillwater/test-game.cjs` from the repository root to check casting and bite timing, line tension, escapes, catches across all six species, journal records, script syntax, and recovery after the canvas collapses.
+
+With Playwright and its Chromium browser installed, run `node stillwater/test-browser.cjs` to check mixed-key reeling and gauge placement. Set `STILLWATER_BROWSER_CHANNEL` to `msedge` to run the checks in an installed copy of Edge.
 
 Browser checks in Edge landed catches with a keyboard, mouse, and emulated phone touchscreen. Portrait and landscape checks kept the action button in view at widths down to 320 pixels. The checks also covered offline entry from the arcade, journal persistence after reload, session-only play with storage blocked, and automatic pausing.
