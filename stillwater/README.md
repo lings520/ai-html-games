@@ -18,7 +18,7 @@ Select a species in the journal to see its catch count and heaviest weight. The 
 
 ## Creation record
 
-Created with OpenAI Codex, based on GPT-6, on December 1, 2026. The built-in image generator produced [the lake background](assets/pinefall-lake.png). JavaScript draws the dock, angler, tackle, fish sprites, and interface artwork. [The arcade preview](assets/dock.jpg) is a still from the game.
+Created in OpenAI Codex goal mode with **GPT-6.2 Astra Extra High** on December 1, 2026. The built-in image generator produced [the lake background](assets/pinefall-lake.png). JavaScript draws the dock, angler, tackle, fish sprites, and interface artwork. [The arcade preview](assets/dock.jpg) is a still from the game.
 
 ### Original prompt
 
