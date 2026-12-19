@@ -11,18 +11,22 @@ lake.save(output, 'WEBP', lossless=True, method=6)
 assert Image.open(output).convert('RGBA').tobytes() == lake.tobytes()
 
 html = (root / 'index.html').read_text(encoding='utf8')
-scripts = ['session.js', 'game.js', 'art.js', 'lake.js', 'map.js', 'app.js']
+scripts = ['session.js', 'game.js', 'art.js', 'lake.js', 'map.js', 'badges.js', 'celebration.js', 'app.js']
 tags = '\n  '.join(f'<script defer src="{name}"></script>' for name in scripts)
 assert tags in html
 html = html.replace(tags, '<script defer src="stillwater.js"></script>')
 html = html.replace('pinefall-lake.png', 'pinefall-lake.webp')
-html = html.replace('  <link rel="stylesheet" href="map.css">\n', '')
+styles = ['style.css', 'map.css', 'badges.css', 'celebration.css']
+for name in styles[1:]:
+    tag = f'  <link rel="stylesheet" href="{name}">\n'
+    assert tag in html
+    html = html.replace(tag, '')
 bundle = b'\n;\n'.join((root / name).read_bytes() for name in scripts)
 with ZipFile('Stillwater-Explorer.zip', 'w', ZIP_DEFLATED, compresslevel=9) as archive:
     archive.writestr('index.html', html)
     archive.writestr('stillwater.js', bundle)
     archive.writestr('assets/pinefall-lake.webp', output.getvalue())
-    html_css = b'\n'.join((root / name).read_bytes() for name in ('style.css', 'map.css'))
+    html_css = b'\n'.join((root / name).read_bytes() for name in styles)
     archive.writestr('style.css', html_css)
     for name in ('assets/float.png', 'assets/glacier.webp', 'assets/emerald.webp'):
         archive.writestr(name, (root / name).read_bytes())

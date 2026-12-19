@@ -201,7 +201,7 @@ test('Journal stores catches and personal bests and recovers damaged entries sep
 });
 
 test('All browser scripts parse as standalone classic scripts', () => {
-  for (const file of ['session.js','game.js','art.js','lake.js','map.js','app.js']) new vm.Script(read(file));
+  for (const file of ['session.js','game.js','art.js','lake.js','map.js','badges.js','celebration.js','app.js']) new vm.Script(read(file));
 });
 
 test('The scene skips collapsed layouts and draws again when the lake becomes visible', () => {

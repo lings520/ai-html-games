@@ -18,6 +18,8 @@ Open the **World Map** or tap the location on the scene. Select a pin to see whe
 
 Choose a region in the **Catch journal** to browse its six entries without travelling, including fish you have yet to catch. The top count tracks the whole collection. The best catch is shared across the three places.
 
+Uncaught fish appear as silhouettes. Land a species to reveal its colors. A short ribbon celebrates discoveries, personal bests, legendary catches and shinies. You can cast again immediately. Catch at least one fish in each of the three waters for **Explorer** and collect all 18 species for **Master Angler**. Both badges count catches already in your journal, including catches from earlier versions.
+
 Expand **caught** at the top right of the lake to see how many fish and distinct species you have landed this session, with a count for each species. A session lasts for the browser tab and survives a refresh when session storage is available.
 
 Each catch journal card shows the lifetime count and heaviest catch for that species on this device. Every species has a shiny variant with its own palette. Each cast has an independent **1 in 1,024** chance of a shiny. Land one to unlock its artwork and shiny count in the journal. A shiny counts toward its species total.
@@ -34,13 +36,13 @@ Explorer Demo adds original pixel landscapes, a hand-coded map, 12 new species a
 
 Run `node stillwater/test-game.cjs` from the repository root to check casting and bite timing, line tension, escapes, catches across all 18 species, shiny odds, older journal records, script syntax, and recovery after the canvas collapses.
 
-With Playwright and its Chromium browser installed, run `node stillwater/test-browser.cjs` to check keyboard reeling, phone gauge placement, long-press text selection, recasting after an interrupted touch, reel label updates, and a shiny catch across a reload and a fresh tab. Set `STILLWATER_BROWSER_CHANNEL` to `msedge` to use an installed copy of Edge, or install Playwright's WebKit browser and set `STILLWATER_BROWSER` to `webkit`.
+With Playwright and its Chromium browser installed, run `node stillwater/test-browser.cjs` to check keyboard reeling, phone gauge placement, long-press text selection, recasting after an interrupted touch, reel label updates, silhouette reveals, catch ribbons, both badges, and a shiny catch across a reload and a fresh tab. Set `STILLWATER_BROWSER_CHANNEL` to `msedge` to use an installed copy of Edge, or install Playwright's WebKit browser and set `STILLWATER_BROWSER` to `webkit`.
 
 Original Pinefall build checks in Edge landed catches with a keyboard, mouse, and emulated phone touchscreen. Portrait and landscape checks kept the action button in view at widths down to 320 pixels. The checks also covered offline entry from the arcade, journal persistence after reload, session-only play with storage blocked, and automatic pausing.
 
 ## Private itch.io demo
 
-Run `python3 stillwater/build-demo.py` with Pillow and lossless WebP support from the repository root. The upload ZIP includes the MIT notice, model credit and game assets. The build checks decoded pixels against the original and combines the six classic scripts in load order. The arcade continues to use the source files.
+Run `python3 stillwater/build-demo.py` with Pillow and lossless WebP support from the repository root. The upload ZIP includes the MIT notice, model credit and game assets. The build checks decoded pixels against the original and combines the eight classic scripts in load order. The arcade continues to use the source files.
 
 1. Select HTML Game on a draft project and upload Stillwater-Explorer.zip as the browser build.
 2. Start with a 960 × 720 embed, Click to Play, fullscreen button and scrollbars for the journal on smaller screens.
