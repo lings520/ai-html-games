@@ -8,11 +8,7 @@
   <title>Stillwater Fishing Club</title>
   <link rel="icon" href="assets/float.png" type="image/png">
   <link rel="stylesheet" href="style.css">
-  <script defer src="session.js"></script>
-  <script defer src="game.js"></script>
-  <script defer src="art.js"></script>
-  <script defer src="lake.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="stillwater.js"></script>
 </head>
 <body>
   <header class="masthead">
@@ -38,7 +34,7 @@
   <main class="wrap">
     <section class="game-frame" aria-label="Fish at Pinefall Lake">
       <div class="lake" id="lake">
-        <img class="landscape" src="assets/pinefall-lake.png" alt="" width="1280" height="437" draggable="false">
+        <img fetchpriority="high" class="landscape" src="assets/pinefall-lake.webp" alt="" width="1280" height="437" draggable="false">
         <canvas id="scene" role="img" aria-label="An angler stands on a wooden dock at sunrise, facing the open lake."></canvas>
         <div class="lake-hud">
           <div class="location"><canvas data-icon="pin" class="icon" aria-hidden="true"></canvas>Pinefall Lake</div>
@@ -86,7 +82,7 @@
       <div class="species-grid" id="species-grid"></div>
       <div class="journal-foot">
         <span><canvas data-icon="trophy" data-color="#aebc9f" class="icon" aria-hidden="true"></canvas>Best catch <strong id="best-catch">—</strong></span>
-        <span id="save-state"><canvas data-icon="save" class="icon" data-color="#99ac9e" aria-hidden="true"></canvas><span id="save-label">Saves on this device</span></span>
+        <span id="save-state"><canvas data-icon="save" class="icon" data-color="#99ac9e" aria-hidden="true"></canvas><span id="save-label">Saves in this browser</span></span>
       </div>
     </section>
     <noscript><p>Turn on JavaScript to cast your line and play Stillwater Fishing Club.</p></noscript>

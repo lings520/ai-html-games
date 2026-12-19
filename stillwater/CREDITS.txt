@@ -1,0 +1,1 @@
+Model **GPT-6.2 Astra Extra High**. Created in Codex **goal mode**.

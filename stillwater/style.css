@@ -312,3 +312,35 @@ dialog h2 { margin: 0; font-size: 1.55rem; letter-spacing: -.03em; line-height: 
   .action .icon { display: none; }
   .status { gap: 0; }
 }
+
+/* Leave room for notches when the game launches fullscreen. */
+body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+@media (pointer: coarse) {
+  .close, .utilities button { min-width: 44px; min-height: 44px; }
+  /* Expand the hit area without covering the gauges or moving the panel. */
+  .catch-count { position: relative; }
+  .catch-count::before { content: ""; position: absolute; inset: 50% 0 auto; height: 44px; transform: translateY(-50%); }
+}
+@media (min-width: 761px) and (min-height: 531px) and (max-height: 820px) {
+  .masthead-inner { min-height: 62px; }
+  main { padding-top: 12px; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .lake { height: clamp(222px, calc(100svh - 410px), 360px); }
+  .control-deck { min-height: 72px; padding-block: 10px; }
+  .journal { margin-top: 16px; }
+  .journal-heading { margin-bottom: 9px; }
+  .journal-foot { margin-top: 10px; padding-top: 8px; }
+  .specimen { padding: 0 8px 8px; }
+  .specimen-art { height: 48px; margin: 2px 0; }
+  .specimen-art > canvas { width: 78px; }
+  .specimen-name { font-size: .9rem; }
+  .specimen .rarity { margin-top: 2px; }
+  .specimen-stats { padding-top: 4px; }
+}
+@media (max-width: 580px) and (max-height: 490px) and (orientation: portrait) {
+  .masthead-inner { min-height: 50px; }
+  main { padding-top: 6px; }
+  .lake { height: clamp(170px, calc(100svh - 212px), 218px); }
+  .control-deck { gap: 7px; padding: 8px; }
+}
