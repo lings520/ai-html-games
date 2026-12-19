@@ -94,6 +94,80 @@ const LakeArt = (() => {
       profile: [[11,13,16],[16,10,19],[22,7,20],[28,6,20],[35,8,18],[40,11,16],[42,12,14]],
       dorsal: [[15,11],[18,6],[22,4],[27,3],[30,5],[30,8]],
       colors: ['#573d2a','#be803b','#eeb750','#ffdc79','#ffebaf','#f3c16a','#b77537']
+    },
+    char: {
+      profile: [[10,13,15],[16,10,17],[24,7,19],[31,8,19],[38,10,16],[43,12,14]],
+      dorsal: [[19,9],[20,6],[25,3],[27,9]],
+      colors: ['#153145','#2c566e','#638c9b','#f58c57','#ffca8e','#ec7042','#fff2bc'],
+      shinyColors: ['#301e52','#594095','#9679d9','#e58fd1','#ffcdbc','#e76393','#fff1ea']
+    },
+    capelin: {
+      profile: [[9,13,15],[16,12,16],[28,10,17],[35,10,16],[42,12,14]],
+      dorsal: [[17,12],[21,7],[23,7],[24,11]],
+      colors: ['#253c50','#568183','#8cc5b4','#d9f9de','#e6e8e3','#71989f','#3f6871'],
+      shinyColors: ['#462b39','#96583a','#e7b756','#fff393','#fff2da','#cb8f47','#a2503f']
+    },
+    cod: {
+      profile: [[10,12,15],[20,10,18],[30,7,20],[37,9,19],[42,12,16],[45,13,14]],
+      dorsal: [[12,12],[14,7],[17,6],[17,10],[20,6],[24,5],[24,9],[28,3],[30,4],[32,9]],
+      colors: ['#3a3835','#70624e','#ae946e','#dbbf8c','#ffeacb','#978053','#624f45'],
+      shinyColors: ['#203c45','#317566','#61b083','#abcf85','#fff5bd','#5d9076','#347565']
+    },
+    wolffish: {
+      profile: [[9,12,16],[16,10,17],[25,8,19],[32,6,20],[39,7,20],[42,9,18],[43,12,17]],
+      dorsal: [[10,12],[12,8],[20,5],[29,3],[35,4],[37,8]],
+      colors: ['#272443','#524d78','#9089ae','#b3b3d1','#dfd7c6','#77769d','#3b385d'],
+      shinyColors: ['#3c283a','#9d4758','#de7b77','#f8a37c','#f9ddb4','#b75763','#752e50']
+    },
+    halibut: {
+      profile: [[10,12,16],[17,8,20],[23,5,23],[28,5,23],[34,8,20],[39,12,16],[42,13,14]],
+      dorsal: [[11,12],[17,5],[25,2],[32,3],[38,10],[26,10]],
+      colors: ['#40323a','#825842','#b78154','#dbb474','#ffde99','#9e693e','#693e35'],
+      shinyColors: ['#162e4b','#345386','#579cb9','#81dce6','#e5f4ff','#5886af','#323965']
+    },
+    shark: {
+      profile: [[9,13,15],[18,10,17],[26,8,19],[34,8,19],[42,9,18],[45,10,16],[47,13,14]],
+      dorsal: [[16,11],[20,4],[22,6],[26,9]],
+      tail: [[12,12],[6,5],[1,2],[5,13],[2,21],[8,18],[12,16]],
+      colors: ['#18283b','#3d4e64','#677c8c','#98adb1','#d2d9cc','#4d627a','#34445b'],
+      shinyColors: ['#2f254a','#795097','#bc83c1','#e8b1dd','#ffdeca','#8853a4','#5c3b79']
+    },
+    piranha: {
+      profile: [[10,13,15],[16,9,19],[21,6,22],[27,5,23],[33,7,21],[37,11,18],[39,14,16]],
+      dorsal: [[16,10],[19,4],[25,2],[27,6]],
+      colors: ['#352635','#556276','#a4acb4','#f34a30','#ff844f','#ab4941','#36384b'],
+      shinyColors: ['#1e3144','#40798d','#6ed6c4','#f7bc45','#ffed82','#55b3b4','#344565']
+    },
+    tetra: {
+      profile: [[10,13,15],[16,11,18],[23,8,19],[28,9,18],[33,11,16],[36,13,14]],
+      dorsal: [[16,11],[20,5],[22,5],[24,10]],
+      colors: ['#1c1741','#274a94','#20dcff','#ff3149','#fbc4ad','#845482','#95fff9'],
+      shinyColors: ['#2a2748','#654db4','#e595ff','#62eb9d','#f9eeab','#b271dd','#fff4ff']
+    },
+    discus: {
+      profile: [[11,11,17],[15,6,22],[21,3,25],[27,3,25],[32,6,22],[36,11,17],[38,13,15]],
+      dorsal: [[11,12],[14,4],[20,1],[26,1],[30,5],[25,8]],
+      colors: ['#3e2330','#933d36','#ed7942','#ffb556','#ffcc78','#e75437','#57efdb'],
+      shinyColors: ['#321d55','#533587','#895fc5','#e896e1','#ffbdcf','#b66dce','#ffe985']
+    },
+    peacock: {
+      profile: [[10,13,15],[16,10,18],[21,7,20],[29,6,20],[36,8,19],[42,10,16],[44,13,15]],
+      dorsal: [[13,11],[14,7],[19,4],[22,7],[24,3],[26,6],[28,2],[31,7]],
+      colors: ['#26302b','#587632','#9eb639','#ebc437','#fff196','#f38733','#343b32'],
+      shinyColors: ['#212840','#30717a','#5dc7ba','#87f2d6','#e9efc3','#fe9b77','#283c56']
+    },
+    catfish: {
+      profile: [[9,12,16],[16,10,19],[24,7,21],[31,7,21],[38,9,20],[43,11,18],[45,14,16]],
+      dorsal: [[19,10],[24,2],[25,3],[28,9]],
+      colors: ['#251b2a','#3e3b4a','#706066','#ffecaa','#ffe4b0','#f24928','#302636'],
+      shinyColors: ['#211438','#583d84','#9d6ca7','#ffafa5','#ffcee3','#48dac6','#442964']
+    },
+    arapaima: {
+      profile: [[9,12,16],[17,8,20],[28,7,20],[36,9,19],[42,10,17],[47,12,14]],
+      dorsal: [[10,13],[12,7],[16,5],[23,5],[24,9]],
+      tail: [[12,11],[6,8],[3,8],[1,11],[1,17],[4,20],[9,19],[13,16]],
+      colors: ['#162f31','#205f55','#4e9774','#9fc378','#f3cf8f','#ec533b','#e43d31'],
+      shinyColors: ['#35233f','#684779','#a974ae','#eaacc4','#ffdfad','#efab35','#ffcf60']
     }
   };
 
@@ -107,16 +181,22 @@ const LakeArt = (() => {
     const ctx = sprite.getContext('2d');
     const { profile, dorsal, colors, shinyColors } = fishStyles[id];
     const [ink, back, flank, light, belly, fin, marks] = shiny ? shinyColors : colors;
-    const tail = id === 'koi' ? [[13,12],[7,10],[1,6],[2,12],[6,15],[1,22],[8,20],[14,16]]
-      : [[12,12],[7,11],[2,id === 'sturgeon' ? 4 : 8],[3,13],[5,15],[2,20],[7,19],[13,16]];
+    const tail = fishStyles[id].tail || (id === 'koi' ? [[13,12],[7,10],[1,6],[2,12],[6,15],[1,22],[8,20],[14,16]]
+      : [[12,12],[7,11],[2,id === 'sturgeon' ? 4 : 8],[3,13],[5,15],[2,20],[7,19],[13,16]]);
     polygon(ctx, tail, fin, ink);
     line(ctx, 4, 10, 9, 13, light);
     line(ctx, 4, 18, 10, 15, back);
     polygon(ctx, dorsal, fin, ink);
-    for (let x = 17; x < 26; x += 3) line(ctx, x, 6, x + 1, 9, marks);
+    if (!['shark', 'char', 'capelin', 'cod', 'tetra', 'catfish'].includes(id)) {
+      for (let x = 17; x < 26; x += 3) line(ctx, x, 6, x + 1, 9, marks);
+    }
     const maxBottom = Math.max(...profile.map(p => p[2]));
-    polygon(ctx, [[16,maxBottom-3],[23,maxBottom-1],[19,maxBottom+3],[16,maxBottom+3]], fin, ink);
-    polygon(ctx, [[26,maxBottom-2],[30,maxBottom-2],[27,maxBottom+4],[24,maxBottom+2]], fin, ink);
+    if (id === 'halibut' || id === 'discus') {
+      polygon(ctx, [[11,16],[17,23],[24,27],[32,25],[37,18],[25,15]], fin, ink);
+    } else if (id !== 'shark') {
+      polygon(ctx, [[16,maxBottom-3],[23,maxBottom-1],[19,maxBottom+3],[16,maxBottom+3]], fin, ink);
+      polygon(ctx, [[26,maxBottom-2],[30,maxBottom-2],[27,maxBottom+4],[24,maxBottom+2]], fin, ink);
+    }
 
     for (let segment = 1; segment < profile.length; segment++) {
       const a = profile[segment - 1], b = profile[segment];
@@ -133,6 +213,18 @@ const LakeArt = (() => {
           if (id === 'bass' && depth > 0.35 && depth < 0.59 && x % 7 !== 0) color = marks;
           if (id === 'sturgeon' && (x + y) % 5 < 2 && (y === top + 1 || depth > 0.4 && depth < 0.62)) color = belly;
           if (id === 'koi' && (x + Math.floor(y / 3)) % 9 < 3 && depth < 0.76) color = light;
+          if (id === 'char' && depth < 0.53 && (x * 2 + y * 3) % 9 === 0) color = belly;
+          if (id === 'capelin' && y === 13) color = light;
+          if (id === 'cod' && depth < 0.56 && (x * y) % 7 < 2) color = marks;
+          if (id === 'wolffish' && (x + Math.floor(y / 4)) % 5 < 2 && x < 34 && depth < 0.8) color = marks;
+          if (id === 'halibut' && (x * 7 + y * 3) % 11 < 2) color = (x % 2 ? marks : belly);
+          if (id === 'piranha' && depth > 0.55 && y > 14) color = light;
+          if (id === 'tetra' && depth > 0.28 && depth < 0.53) color = marks;
+          if (id === 'tetra' && x < 25 && y > 13) color = light;
+          if (id === 'discus' && (x + Math.round(Math.sin(y * 0.7))) % 4 === 0) color = marks;
+          if (id === 'peacock' && x < 33 && x % 6 < 3 && depth < 0.63) color = marks;
+          if (id === 'catfish' && depth > 0.48 && depth < 0.68) color = light;
+          if (id === 'arapaima' && (x + Math.floor(y / 2) % 2) % 3 === 0) color = x < 24 ? marks : back;
           if ((x * 3 + y * 7) % 17 === 0 && depth < 0.37) color = marks;
           if (y === top || y === bottom) color = ink;
           ctx.fillStyle = color;
@@ -150,6 +242,27 @@ const LakeArt = (() => {
     line(ctx, nose - 3, 14, nose, 13, marks);
     if (id === 'bluegill') line(ctx, eye - 4, 12, eye - 3, 14, '#365f79');
     if (id === 'sturgeon' || id === 'koi') line(ctx, nose - 2, 15, nose - 3, 17, light);
+    if (id === 'cod') line(ctx, nose - 2, 15, nose - 3, 19, belly);
+    if (id === 'halibut') {
+      ctx.fillStyle = belly; ctx.fillRect(35, 15, 3, 3);
+      ctx.fillStyle = ink; ctx.fillRect(36, 15, 2, 2);
+    }
+    if (id === 'shark') {
+      polygon(ctx, [[28,15],[34,15],[26,24],[24,24]], fin, ink);
+      for (let x = 34; x <= 38; x += 2) line(ctx, x, 11, x - 1, 15, marks);
+    }
+    if (id === 'piranha' || id === 'wolffish') {
+      line(ctx, nose - 5, 15, nose, 14, ink);
+      ctx.fillStyle = '#fff5dc'; ctx.fillRect(nose - 4, 15, 1, 1); ctx.fillRect(nose - 2, 15, 1, 1);
+    }
+    if (id === 'peacock') {
+      ctx.fillStyle = belly; ctx.fillRect(12, 12, 5, 5);
+      ctx.fillStyle = ink; ctx.fillRect(13, 13, 3, 3);
+    }
+    if (id === 'catfish') {
+      line(ctx, 43, 15, 32, 23, light); line(ctx, 32, 23, 23, 24, light);
+      line(ctx, 44, 16, 40, 21, light); line(ctx, 44, 15, 48, 18, light);
+    }
     if (shiny) {
       bitmap(ctx, ['..*..','..*..','**+**','..*..','..*..'], { '*':'#f4db98', '+':'#fff9de' }, 38, 2);
     }

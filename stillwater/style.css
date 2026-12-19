@@ -134,9 +134,6 @@ kbd {
 .section-name .icon { width: 20px; height: 20px; }
 .section-name h2 { margin: 0; font-size: 1.43rem; font-weight: 640; line-height: 1.24; letter-spacing: -.035em; }
 .collection-progress { display: flex; align-items: center; gap: 12px; color: #c2cbbc; font: .8125rem/1.2 var(--mono); white-space: nowrap; }
-#collection-marks { display: flex; gap: 3px; }
-#collection-marks i { display: block; width: 7px; height: 8px; background: #40574a; border-radius: 1px; }
-#collection-marks .filled { background: #edbd75; }
 .species-grid { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 12px; }
 .specimen {
   --rare: #a9bba4;
@@ -253,8 +250,6 @@ dialog h2 { margin: 0; font-size: 1.55rem; letter-spacing: -.03em; line-height: 
   .section-name h2 { font-size: 1.22rem; }
   .section-name .icon { width: 18px; height: 18px; }
   .collection-progress { gap: 7px; font-size: .75rem; }
-  #collection-marks { gap: 2px; }
-  #collection-marks i { width: 4px; height: 6px; }
   .journal-heading { margin-bottom: 12px; }
   .species-grid { gap: 8px; }
   .specimen { padding: 0 8px 9px; }
@@ -274,7 +269,6 @@ dialog h2 { margin: 0; font-size: 1.55rem; letter-spacing: -.03em; line-height: 
   .wrap { width: calc(100% - 24px); }
 }
 @media (max-width: 350px) {
-  #collection-marks { display: none; }
   .species-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media (pointer: coarse) {
@@ -311,4 +305,116 @@ dialog h2 { margin: 0; font-size: 1.55rem; letter-spacing: -.03em; line-height: 
   .action { min-width: 94px; padding-inline: 8px; font-size: .875rem; }
   .action .icon { display: none; }
   .status { gap: 0; }
+}
+
+/* Leave room for notches when the game launches fullscreen. */
+body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+@media (pointer: coarse) {
+  .close, .utilities button { min-width: 44px; min-height: 44px; }
+  /* Expand the hit area without covering the gauges or moving the panel. */
+  .catch-count { position: relative; }
+  .catch-count::before { content: ""; position: absolute; inset: 50% 0 auto; height: 44px; transform: translateY(-50%); }
+}
+@media (min-width: 761px) and (min-height: 531px) and (max-height: 820px) {
+  .masthead-inner { min-height: 62px; }
+  main { padding-top: 12px; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .lake { height: clamp(222px, calc(100svh - 410px), 360px); }
+  .control-deck { min-height: 72px; padding-block: 10px; }
+  .journal { margin-top: 16px; }
+  .journal-heading { margin-bottom: 9px; }
+  .journal-foot { margin-top: 10px; padding-top: 8px; }
+  .specimen { padding: 0 8px 8px; }
+  .specimen-art { height: 48px; margin: 2px 0; }
+  .specimen-art > canvas { width: 78px; }
+  .specimen-name { font-size: .9rem; }
+  .specimen .rarity { margin-top: 2px; }
+  .specimen-stats { padding-top: 4px; }
+}
+@media (max-width: 580px) and (max-height: 490px) and (orientation: portrait) {
+  .masthead-inner { min-height: 50px; }
+  main { padding-top: 6px; }
+  .lake { height: clamp(170px, calc(100svh - 212px), 218px); }
+  .control-deck { gap: 7px; padding: 8px; }
+}
+
+/* Explorer controls */
+.utilities #open-map {
+  position: relative; color: #f7d694; border-color: #917446; background: #373829;
+}
+.utilities #open-map:hover { background: #464531; border-color: var(--gold); }
+#open-map.available::after {
+  content: ""; position: absolute; right: -4px; top: -4px; width: 9px; height: 9px;
+  background: #ffc96b; border: 2px solid #13221e; border-radius: 50%;
+}
+.location { pointer-events: auto; cursor: pointer; position: relative; text-align: left; }
+.location::after {
+  content: ""; display: inline-block; width: 6px; height: 6px; flex: none;
+  border: solid #ebcd92; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg);
+}
+.location:hover { border-color: #ebcd92; }
+.session-catches { flex: none; }
+.session-panel { position: absolute; top: 100%; max-height: calc(var(--lake-height, 218px) - 64px); }
+.session-panel li { text-align: left; }
+.regions { display: flex; align-items: stretch; gap: 5px; }
+.regions button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  color: #b4c5b9; border: 1px solid transparent; border-radius: 5px; background: transparent;
+  font-size: .875rem; font-weight: 550; padding: 6px 10px; min-height: 36px;
+}
+.regions button:hover { background: #24342b; }
+.regions button[aria-pressed="true"] { color: #ffebbf; border-color: #806841; background: #36392b; }
+.regions svg { width: 18px; height: 17px; shape-rendering: crispEdges; }
+.regions button span { font: .75rem var(--mono); color: #a8b7ac; }
+.regions button[aria-pressed="true"] span, #collection-text.complete { color: var(--gold); }
+#journal-route {
+  width: 100%; color: #f2d193; min-height: 44px; margin: 0 0 10px; text-align: center;
+  font-size: .875rem; background: #243328; border-radius: 5px; border: 1px solid #445a45;
+}
+#journal-route::after { content: '  ↗'; }
+#journal-route:hover { border-color: #ba9a60; }
+#world-map[aria-busy="true"] #travel { pointer-events: none; opacity: .7; }
+#travel-error { color: #ffd39b; font-size: .875rem; text-align: center; margin: 8px 0; }
+@media (pointer: coarse) {
+  .regions button { min-height: 44px; }
+  .location::before { content: ""; position: absolute; inset: 50% 0 auto; height: 44px; transform: translateY(-50%); }
+}
+@media (min-width: 761px) and (max-width: 960px) {
+  .regions button { padding-inline: 6px; gap: 5px; }
+  .regions svg { display: none; }
+  .section-name h2 { font-size: 1.22rem; }
+}
+@media (max-width: 760px) {
+  .journal-heading { flex-wrap: wrap; gap: 10px; }
+  .regions { order: 3; flex-basis: 100%; background: #0e1d17a8; border-radius: 6px; }
+  .regions button { flex: 1; padding-inline: 4px; }
+  .world-word, .utilities #sound-label, .utilities #help span { display: none; }
+  .utilities #sound, .utilities #help { width: 44px; padding: 0; }
+  .utilities #open-map { padding-inline: 10px; gap: 6px; }
+}
+@media (max-width: 520px) {
+  .regions button { font-size: .8125rem; gap: 5px; }
+  .regions svg { width: 15px; }
+  .regions button span { font-size: .6875rem; }
+  .masthead-inner { gap: 7px; }
+  .utilities { gap: 5px; }
+  .wordmark { width: clamp(110px, 32vw, 134px); }
+  .brand { gap: 6px; }
+  .brand-fish { width: 35px; }
+  .location { gap: 6px; }
+  .lake-hud { gap: 5px; }
+  .location .icon { width: 13px; height: 13px; }
+}
+@media (max-width: 380px) {
+  .regions svg, .brand-fish { display: none; }
+  .utilities #open-map { padding-inline: 7px; gap: 4px; }
+  .location { font-size: .75rem; padding-inline: 6px; }
+  .location .icon { display: none; }
+  .catch-count { padding-inline: 6px; }
+  .journal-heading { gap: 8px; }
+  .section-name h2 { font-size: 1.08rem; }
+}
+@media (max-height: 530px) and (min-aspect-ratio: 1/1) and (max-width: 760px) {
+  .brand-sub { display: none; }
 }

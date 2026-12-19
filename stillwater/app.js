@@ -19,12 +19,147 @@
   let frame = 0, previousTime = null, lastPaint = 0, lakeTime = 0;
 
   try {
-    journal = readJournal(localStorage.getItem(JOURNAL_KEY));
+    journal = storedJournal(localStorage).journal;
+    scheduleCompaction();
     soundOn = localStorage.getItem('stillwater.sound') === 'on';
   } catch {
     journal = readJournal(null);
     canSave = false;
   }
+
+  const map = byId('world-map');
+  const landscape = document.querySelector('.landscape');
+  const homeImage = landscape.getAttribute('src');
+  const waterKey = 'stillwater.destination';
+  const regions = [...document.querySelectorAll('[data-region]')];
+  const route = byId('journal-route');
+  let viewing = game.water, milestone = '', pendingTrip = null;
+  const scenery = {
+    pinefall: 'a mountain lake at sunrise',
+    glacier: 'a moonlit bay beneath the northern lights',
+    emerald: 'a rainforest pool beneath a waterfall'
+  };
+
+  function background(water) {
+    return water === WATERS[0] ? homeImage : 'assets/' + water.id + '.webp';
+  }
+
+  function setWater(water) {
+    game.travel(water);
+    viewing = water;
+    milestone = '';
+    if (landscape.getAttribute('src') !== background(water)) landscape.src = background(water);
+    byId('lake').dataset.water = water.id;
+    byId('water-name').textContent = water.name;
+    document.querySelector('.location').setAttribute('aria-label', water.name + ', open world map');
+    document.querySelector('.game-frame').setAttribute('aria-label', 'Fish at ' + water.name);
+    byId('scene').setAttribute('aria-label', 'An angler stands on a dock overlooking ' + scenery[water.id] + '.');
+  }
+
+  // Remember a destination per tab so travelling never redirects another active angler.
+  let initial = WATERS[0];
+  try {
+    const saved = sessionStorage.getItem(waterKey);
+    initial = WATERS.find(place => place.id === saved && place.required <= discovered(journal)) || initial;
+  } catch { /* Start at Pinefall when tab storage is unavailable. */ }
+  // During restoration, leave the known-good Pinefall scene playable. If
+  // fishing starts before the saved image loads, never redirect that cast.
+  let restoring = initial !== WATERS[0];
+  setWater(WATERS[0]);
+  if (restoring) {
+    const image = new Image();
+    image.onload = () => {
+      if (!restoring || discovered(journal) < initial.required) return;
+      restoring = false;
+      setWater(initial);
+      updateAmbience();
+      updateJournal();
+      phaseChanged();
+    };
+    image.onerror = () => {
+      if (!restoring) return;
+      restoring = false;
+      byId('status-detail').textContent = 'Couldn’t restore your last stop. Try again from the map.';
+    };
+    image.src = background(initial);
+  }
+  landscape.addEventListener('error', () => {
+    // A failed reload of a remote backdrop must not leave a blank fishing scene.
+    if (game.water !== WATERS[0] && !activePhases.includes(game.phase)) {
+      setWater(WATERS[0]);
+      updateJournal();
+      phaseChanged();
+      byId('status-detail').textContent = 'Couldn’t restore your last stop. Try again from the map.';
+    }
+  });
+
+  function renderMap() {
+    map.dataset.casting = String(activePhases.includes(game.phase));
+    WorldMap.render(map, game.water, journal, travel);
+  }
+
+  function openMap(target) {
+    restoring = false;
+    setSessionOpen(false);
+    enableAudio();
+    byId('open-map').classList.remove('available');
+    renderMap();
+    if (target) map.querySelector('[data-pin="' + target.id + '"]').click();
+    openDialog(map);
+  }
+
+  function cancelTrip() {
+    pendingTrip = null;
+    map.removeAttribute('aria-busy');
+    byId('travel-error')?.remove();
+  }
+
+  function travel(water) {
+    if (pendingTrip || !map.open || discovered(journal) < water.required) return;
+    cancelTrip();
+    // Keep the previous scene and paused cast intact while loading, including on error.
+    const image = new Image();
+    pendingTrip = image;
+    map.setAttribute('aria-busy', 'true');
+    byId('travel').textContent = 'Travelling…';
+    image.onload = () => {
+      if (pendingTrip !== image || !map.open) return;
+      cancelTrip();
+      if (discovered(journal) < water.required) { renderMap(); return; }
+      setWater(water);
+      updateAmbience();
+      try { sessionStorage.setItem(waterKey, water.id); } catch { /* This visit still works. */ }
+      updateJournal();
+      phaseChanged();
+      map.close('lake');
+      tones(water.id === 'glacier' ? [[784,0,.35],[1175,.18,.45],[1568,.34,.55]]
+        : water.id === 'emerald' ? [[523,0,.23],[659,.13,.25],[880,.27,.35],[988,.40,.44]]
+        : [[392,0,.28],[523,.16,.34],[659,.31,.44]]);
+    };
+    image.onerror = () => {
+      if (pendingTrip !== image || !map.open) return;
+      cancelTrip();
+      renderMap();
+      const error = document.createElement('p');
+      error.id = 'travel-error';
+      error.setAttribute('role', 'alert');
+      error.textContent = 'Couldn’t load ' + water.name + '. Try again or return to fishing.';
+      map.append(error);
+    };
+    image.src = background(water);
+  }
+
+  map.addEventListener('close', cancelTrip);
+  map.addEventListener('click', event => {
+    if (event.target.closest('[data-pin]')) cancelTrip();
+  }, true);
+  byId('open-map').addEventListener('click', () => openMap());
+  document.querySelector('.location').addEventListener('click', () => openMap());
+  route.addEventListener('click', () => openMap(viewing));
+  regions.forEach((button, i) => button.addEventListener('click', () => {
+    viewing = WATERS[i];
+    updateJournal();
+  }));
 
   function soundButton() {
     const supported = Boolean(window.AudioContext || window.webkitAudioContext);
@@ -37,11 +172,48 @@
     LakeArt.icon(byId('sound-icon'), soundOn ? 'sound' : 'muted', soundOn ? '#f5c880' : '#d7decb');
   }
 
+  // One loop of soft filtered noise. Keep its generator independent of the fish rolls.
+  let ambience;
+  function updateAmbience() {
+    if (!audio || audio.state === 'closed') return;
+    if (!soundOn || document.hidden) {
+      if (ambience) {
+        ambience.volume.gain.setTargetAtTime(0, audio.currentTime, .025);
+        ambience.source.stop(audio.currentTime + .18);
+        ambience = null;
+      }
+      return;
+    }
+    if (!ambience) {
+      const source = audio.createBufferSource();
+      const buffer = audio.createBuffer(1, audio.sampleRate * 4, audio.sampleRate);
+      const samples = buffer.getChannelData(0);
+      let seed = 317;
+      for (let i = 0; i < samples.length; i++) {
+        seed = seed * 16807 % 2147483647;
+        samples[i] = seed / 1073741824 - 1;
+      }
+      source.buffer = buffer;
+      source.loop = true;
+      const filter = audio.createBiquadFilter(), volume = audio.createGain();
+      volume.gain.value = 0;
+      source.connect(filter).connect(volume).connect(audio.destination);
+      source.onended = () => { source.disconnect(); filter.disconnect(); volume.disconnect(); };
+      source.start();
+      ambience = { source, filter, volume };
+    }
+    // Restless shallows, low glacial wind and a brighter curtain of rain.
+    const [cutoff, level] = { pinefall: [610, .030], glacier: [310, .040], emerald: [2350, .022] }[game.water.id];
+    ambience.filter.frequency.setTargetAtTime(cutoff, audio.currentTime, .45);
+    ambience.volume.gain.setTargetAtTime(level, audio.currentTime, .4);
+  }
+
   function enableAudio() {
     if (!soundOn) return;
     try {
       audio ??= new (window.AudioContext || window.webkitAudioContext)();
       if (audio.state === 'suspended') audio.resume().catch(() => {});
+      if (!ambience) updateAmbience();
     } catch {
       soundOn = false;
       soundButton();
@@ -67,7 +239,8 @@
 
   byId('sound').addEventListener('click', event => {
     soundOn = !soundOn;
-    enableAudio();
+    if (soundOn) enableAudio();
+    else updateAmbience();
     soundButton();
     if (soundOn) tones([[440,0,0.10],[660,0.09,0.16]]);
     try { localStorage.setItem('stillwater.sound', soundOn ? 'on' : 'off'); } catch { /* Session preference still works. */ }
@@ -146,6 +319,7 @@
   function showEntry(fish) {
     const entry = byId('entry');
     entry.dataset.rarity = fish.rarity;
+    entry.querySelector('.entry-label').textContent = WATERS.find(place => place.fish.includes(fish)).name;
     byId('entry-name').textContent = fish.name;
     byId('entry-rarity').textContent = fish.rarity;
     byId('entry-note').textContent = fish.note;
@@ -172,7 +346,6 @@
     card.querySelector('.rarity').textContent = fish.rarity;
     LakeArt.icon(card.querySelector('.specimen-mark'), 'check', '#b9d79e');
     card.addEventListener('click', () => showEntry(fish));
-    byId('species-grid').append(card);
     return card;
   });
 
@@ -190,9 +363,29 @@
   }
 
   function updateJournal() {
-    let found = 0, best = 0, biggestName = '';
+    const found = discovered(journal);
+    let best = 0, biggestName = '';
+    const grid = byId('species-grid');
+    if (grid.dataset.region !== viewing.id) {
+      grid.dataset.region = viewing.id;
+      grid.setAttribute('aria-label', viewing.name);
+      grid.replaceChildren(...viewing.fish.map(fish => cards[FISH.indexOf(fish)]));
+    }
+    regions.forEach((button, i) => {
+      const place = WATERS[i];
+      const count = place.fish.filter(fish => journal[fish.id].count).length;
+      button.setAttribute('aria-pressed', String(viewing === place));
+      button.setAttribute('aria-label', place.name + ' journal, ' + count + ' of 6 species');
+      button.querySelector('span').textContent = count + '/6';
+    });
+    route.hidden = viewing === game.water;
+    route.textContent = found < viewing.required
+      ? 'Discover ' + (viewing.required - found) + ' more species to unlock ' + viewing.name
+      : 'View ' + viewing.name + ' on the map';
     FISH.forEach((fish, index) => {
       const entry = journal[fish.id], caught = entry.count > 0;
+      if (entry.best > best) { best = entry.best; biggestName = fish.name; }
+      if (!viewing.fish.includes(fish)) return;
       const card = cards[index];
       card.classList.toggle('collected', caught);
       card.querySelector('.specimen-mark').hidden = !caught;
@@ -206,41 +399,75 @@
       card.setAttribute('aria-label', fish.name + ', ' + fish.rarity + ', '
         + (caught ? entry.count + ' caught, best ' + bestLabel : 'undiscovered')
         + (entry.shiny ? ', ' + entry.shiny + ' shiny' : '') + '. Open journal entry.');
-      if (caught) found++;
-      if (entry.best > best) { best = entry.best; biggestName = fish.name; }
     });
     byId('collection-text').textContent = found + ' / ' + FISH.length + ' species';
-    [...byId('collection-marks').children].forEach((mark, index) => mark.classList.toggle('filled', index < found));
+    byId('collection-text').classList.toggle('complete', found === FISH.length);
+    if (found === FISH.length) byId('collection-text').textContent = '★ 18 / 18 complete';
     byId('best-catch').textContent = best ? biggestName + ' · ' + weightLabel(best) : '—';
-    byId('save-label').textContent = canSave ? 'Saves on this device' : 'Session journal';
+    byId('save-label').textContent = canSave ? 'Saves in this browser' : 'This visit only';
+  }
+
+  function refreshJournal() {
+    updateJournal();
+    if (map.open) renderMap();
+    if (byId('entry').open) {
+      const fish = FISH.find(item => item.name === byId('entry-name').textContent);
+      if (fish) showEntry(fish);
+    }
+  }
+
+  function scheduleCompaction() {
+    // If unavailable or interrupted, the individual records remain readable.
+    try {
+      navigator.locks?.request(JOURNAL_KEY, () => compactJournal(localStorage))
+        .catch(() => { /* Retry on a future visit or catch. */ });
+    } catch { /* Some embedded contexts deny access to the lock manager. */ }
+  }
+
+  function readLatest() {
+    try { journal = storedJournal(localStorage).journal; }
+    catch { canSave = false; }
   }
 
   function landFish() {
-    // Take the latest journal before adding this catch if another tab has been fishing.
+    const { fish, grams, shiny } = game;
+    viewing = game.water;
+    milestone = '';
+    if (canSave) readLatest();
     if (canSave) {
-      try { journal = readJournal(localStorage.getItem(JOURNAL_KEY)); } catch { canSave = false; }
+      try { saveCatch(localStorage, fish, grams, shiny); }
+      catch { canSave = false; }
     }
-    const entry = journal[game.fish.id];
-    firstOfSpecies = entry.count === 0;
-    recordBroken = game.grams > entry.best;
-    recordCatch(session, game.fish, game.grams, game.shiny);
-    try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch { /* This visit still counts in memory. */ }
+    firstOfSpecies = journal[fish.id].count === 0;
+    recordBroken = grams > journal[fish.id].best;
+    recordCatch(journal, fish, grams, shiny);
+    if (canSave) scheduleCompaction();
+    recordCatch(session, fish, grams, shiny);
+    try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch { /* Keep this visit in memory. */ }
+
+    if (firstOfSpecies) {
+      const count = discovered(journal);
+      const unlocked = WATERS.find(place => place.required === count);
+      if (unlocked) {
+        byId('open-map').classList.add('available');
+        milestone = unlocked.name + ' unlocked! Open the map.';
+      } else if (count === FISH.length) milestone = 'All 18 species found! Journal complete.';
+      else {
+        const next = WATERS.find(place => place.required > count);
+        if (next) milestone = 'New species! ' + (next.required - count) + ' more to reach ' + next.name + '.';
+      }
+    }
     updateSession();
-    recordCatch(journal, game.fish, game.grams, game.shiny);
-    if (canSave) {
-      try { localStorage.setItem(JOURNAL_KEY, JSON.stringify(journal)); } catch { canSave = false; }
-    }
-    updateJournal();
+    refreshJournal();
   }
 
   window.addEventListener('storage', event => {
-    if (canSave && (event.key === JOURNAL_KEY || event.key === null)) {
-      journal = readJournal(event.newValue);
-      updateJournal();
-      if (byId('entry').open) {
-        const fish = FISH.find(item => item.name === byId('entry-name').textContent);
-        if (fish) showEntry(fish);
-      }
+    if (!canSave) return;
+    if (event.key === null || event.key === JOURNAL_KEY || event.key === LEGACY_KEY
+        || event.key.startsWith(CATCH_PREFIX) || isImportKey(event.key)) {
+      readLatest();
+      if (event.key === LEGACY_KEY) scheduleCompaction();
+      refreshJournal();
     }
   });
 
@@ -263,6 +490,8 @@
       case 'landed':
         title = (game.shiny ? 'Shiny ' : '') + game.fish.name + ' landed!';
         detail = weightLabel(game.grams) + (firstOfSpecies ? ' · New species in your journal.' : recordBroken ? ' · A personal best for this species.' : ' · Added to your journal.');
+        if (milestone) detail = weightLabel(game.grams) + ' · ' + milestone;
+        if (!canSave) detail = weightLabel(game.grams) + ' · This visit only.' + (milestone ? ' ' + milestone : '');
         label = 'Cast again'; break;
       case 'missed':
         title = 'It got away'; detail = game.reason; label = 'Cast again'; break;
@@ -324,6 +553,7 @@
   function press(owner) {
     if (!sessionPanel.hidden || inDialog() || document.hidden) return;
     enableAudio();
+    restoring = false;
     const before = game.phase;
     if (before === 'bite') game.hook();
     else if (before === 'reeling') {
@@ -406,7 +636,8 @@
     if (game.phase !== before) phaseChanged();
     if (game.phase === 'reeling') gauges();
     lakeTime += seconds;
-    if (now - lastPaint >= 1000 / 24) {
+    const fps = activePhases.includes(game.phase) ? 24 : 12;
+    if (before === game.phase && now - lastPaint >= 1000 / fps) {
       scene.draw(game, reducedMotion.matches ? 0 : lakeTime);
       lastPaint = now;
     }
@@ -421,6 +652,7 @@
   }
   window.addEventListener('blur', pauseAway);
   document.addEventListener('visibilitychange', () => {
+    updateAmbience();
     if (document.hidden) {
       cancelAnimationFrame(frame); frame = 0;
       pauseAway();
@@ -428,6 +660,7 @@
   });
 
   function resize() {
+    byId('lake').style.setProperty('--lake-height', byId('lake').clientHeight + 'px');
     scene.resize();
     scene.draw(game, reducedMotion.matches ? 0 : lakeTime);
   }
