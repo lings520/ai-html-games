@@ -26,6 +26,10 @@ ai-html-games/
 │   ├── lake.js
 │   ├── map.js
 │   ├── map.css
+│   ├── badges.js
+│   ├── badges.css
+│   ├── celebration.js
+│   ├── celebration.css
 │   ├── build-demo.py
 │   ├── app.js
 │   ├── style.css

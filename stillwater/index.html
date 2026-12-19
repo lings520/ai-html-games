@@ -9,11 +9,15 @@
   <link rel="icon" href="assets/float.png" type="image/png">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="map.css">
+  <link rel="stylesheet" href="badges.css">
+  <link rel="stylesheet" href="celebration.css">
   <script defer src="session.js"></script>
   <script defer src="game.js"></script>
   <script defer src="art.js"></script>
   <script defer src="lake.js"></script>
   <script defer src="map.js"></script>
+  <script defer src="badges.js"></script>
+  <script defer src="celebration.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -101,6 +105,7 @@
       </div>
       <button type="button" id="journal-route" hidden aria-haspopup="dialog" aria-controls="world-map"></button>
       <div class="species-grid" id="species-grid"></div>
+      <div id="journal-badges" role="group" aria-label="Fishing badges"></div>
       <div class="journal-foot">
         <span><canvas data-icon="trophy" data-color="#aebc9f" class="icon" aria-hidden="true"></canvas>Best catch <strong id="best-catch">—</strong></span>
         <span id="save-state"><canvas data-icon="save" class="icon" data-color="#99ac9e" aria-hidden="true"></canvas><span id="save-label">Saves in this browser</span></span>
@@ -117,6 +122,7 @@
       <li><b>Hook the fish</b><p>Wait for the float to dip and the bite signal to appear. Press Space or tap <strong>Hook fish</strong> while the fish is biting.</p></li>
       <li><b>Reel it in</b><p>Hold Space or hold the reel button to bring the fish closer. Let go to ease the tension before the line snaps.</p></li>
       <li><b>Explore new waters</b><p>Open the <strong>Map</strong> to travel. Discover 3 different species to reach Glacier Bay and 8 to reach Emerald Rainforest. Each place has six species, all with a rare shiny variant.</p></li>
+      <li><b>Earn your badges</b><p>Each first catch reveals a fish in your journal. Catch a fish in all three places to earn <strong>Explorer</strong>. Find all 18 species for <strong>Master Angler</strong>.</p></li>
     </ol>
     <button class="dialog-action" type="button" data-dismiss>Back to fishing</button>
   </dialog>

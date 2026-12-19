@@ -313,11 +313,28 @@
     const sprite = LakeArt.fishSprite(id, shiny);
     canvas.width = sprite.width;
     canvas.height = sprite.height;
-    canvas.getContext('2d').drawImage(sprite, 0, 0);
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(sprite, 0, 0);
+    const hidden = !journal[id].count;
+    canvas.toggleAttribute('data-silhouette', hidden);
+    if (!hidden) return;
+
+    // Keep each species' pixel outline without changing the shared sprite.
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.fillStyle = '#77988c';
+    ctx.fillRect(0, 0, canvas.width, 9);
+    ctx.fillStyle = '#57796f';
+    ctx.fillRect(0, 9, canvas.width, 9);
+    ctx.fillStyle = '#47665f';
+    ctx.fillRect(0, 18, canvas.width, canvas.height - 18);
+    ctx.globalCompositeOperation = 'source-over';
+    LakeArt.bitmap(ctx, ['.###.', '#...#', '....#', '...#.', '..#..', '.....', '..#..'],
+      { '#': '#d5e6cb' }, 23, 10);
   }
 
   function showEntry(fish) {
     const entry = byId('entry');
+    entry.dataset.fish = fish.id;
     entry.dataset.rarity = fish.rarity;
     entry.querySelector('.entry-label').textContent = WATERS.find(place => place.fish.includes(fish)).name;
     byId('entry-name').textContent = fish.name;
@@ -327,10 +344,13 @@
     byId('entry-best').textContent = journal[fish.id].best ? weightLabel(journal[fish.id].best) : '—';
     const shiny = journal[fish.id].shiny;
     byId('entry-shiny').textContent = shiny;
-    byId('entry-shiny-art').hidden = byId('regular-caption').hidden = shiny === 0;
+    byId('entry-shiny-art').hidden = shiny === 0;
+    const caption = byId('regular-caption');
+    caption.textContent = journal[fish.id].count ? 'Regular' : 'Undiscovered';
+    caption.hidden = journal[fish.id].count > 0 && shiny === 0;
     if (shiny) drawFishTile(byId('entry-shiny-sprite'), fish.id, true);
     drawFishTile(byId('entry-sprite'), fish.id);
-    openDialog(entry);
+    if (!entry.open) openDialog(entry);
   }
 
   const cards = FISH.map(fish => {
@@ -363,6 +383,7 @@
   }
 
   function updateJournal() {
+    JournalBadges.render(journal);
     const found = discovered(journal);
     let best = 0, biggestName = '';
     const grid = byId('species-grid');
@@ -411,7 +432,7 @@
     updateJournal();
     if (map.open) renderMap();
     if (byId('entry').open) {
-      const fish = FISH.find(item => item.name === byId('entry-name').textContent);
+      const fish = FISH.find(item => item.id === byId('entry').dataset.fish);
       if (fish) showEntry(fish);
     }
   }
@@ -439,26 +460,31 @@
       catch { canSave = false; }
     }
     firstOfSpecies = journal[fish.id].count === 0;
-    recordBroken = grams > journal[fish.id].best;
+    recordBroken = !firstOfSpecies && grams > journal[fish.id].best;
+    const previousLevel = JournalBadges.level(journal);
     recordCatch(journal, fish, grams, shiny);
     if (canSave) scheduleCompaction();
     recordCatch(session, fish, grams, shiny);
     try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch { /* Keep this visit in memory. */ }
 
+    const level = JournalBadges.level(journal);
+    const award = level > previousLevel ? (level === 2 ? 'Master Angler' : 'Explorer') : '';
     if (firstOfSpecies) {
       const count = discovered(journal);
       const unlocked = WATERS.find(place => place.required === count);
       if (unlocked) {
         byId('open-map').classList.add('available');
         milestone = unlocked.name + ' unlocked! Open the map.';
-      } else if (count === FISH.length) milestone = 'All 18 species found! Journal complete.';
-      else {
+      } else if (award) {
+        milestone = award === 'Explorer' ? 'Explorer earned! A fish from every spot.' : 'Master Angler earned! All 18 species found.';
+      } else {
         const next = WATERS.find(place => place.required > count);
         if (next) milestone = 'New species! ' + (next.required - count) + ' more to reach ' + next.name + '.';
       }
     }
     updateSession();
     refreshJournal();
+    CatchCelebration.show({ fish, shiny, firstOfSpecies, recordBroken, award });
   }
 
   window.addEventListener('storage', event => {
@@ -489,9 +515,13 @@
         label = game.held ? (holdOwner === 'assistive' ? 'Release reel' : 'Reeling…') : 'Hold to reel'; break;
       case 'landed':
         title = (game.shiny ? 'Shiny ' : '') + game.fish.name + ' landed!';
-        detail = weightLabel(game.grams) + (firstOfSpecies ? ' · New species in your journal.' : recordBroken ? ' · A personal best for this species.' : ' · Added to your journal.');
-        if (milestone) detail = weightLabel(game.grams) + ' · ' + milestone;
-        if (!canSave) detail = weightLabel(game.grams) + ' · This visit only.' + (milestone ? ' ' + milestone : '');
+        detail = weightLabel(game.grams);
+        if (game.fish.rarity === 'Legendary') detail += ' · Legendary';
+        if (!canSave) detail += ' · This visit only.';
+        if (milestone) detail += ' · ' + milestone;
+        else if (firstOfSpecies) detail += ' · New species in your journal.';
+        else if (recordBroken) detail += ' · A personal best for this species.';
+        else if (canSave) detail += ' · Added to your journal.';
         label = 'Cast again'; break;
       case 'missed':
         title = 'It got away'; detail = game.reason; label = 'Cast again'; break;
@@ -531,6 +561,7 @@
     activePointer = null;
     holdOwner = null;
     strained = false;
+    if (game.phase !== 'landed') CatchCelebration.clear();
     switch (game.phase) {
       case 'casting': tones([[330,0,0.11],[510,0.07,0.13]]); break;
       case 'waiting': tones([[208,0,0.13],[156,0.05,0.12]]); break;

@@ -247,7 +247,7 @@ test('Steady reel gauges leave their displayed labels alone', async t => {
   assert.equal(await page.evaluate(() => window.countLabelChanges()), 0);
 });
 
-async function landFirstFish(lake) {
+async function landFish(lake, total = 1) {
   await lake.bringToFront();
   // Target the fishing control directly. Dialog focus restoration is asynchronous.
   const action = lake.locator('#action');
@@ -263,7 +263,67 @@ async function landFirstFish(lake) {
   await lake.keyboard.down('Space');
   await lake.clock.runFor(1850);
   await lake.keyboard.up('Space');
-  assert.equal(await lake.locator('#total-caught').innerText(), '1');
+  assert.equal(await lake.locator('#total-caught').innerText(), String(total));
+}
+
+test('Uncaught journal art stays hidden until a landing, and recasting clears the reveal', async t => {
+  const page = await openLake(t, phone, { clock: true, random: 0.04 });
+  const art = page.locator('.specimen-art canvas').first();
+  const banner = page.locator('#catch-celebration');
+  assert.equal(await page.locator('.specimen-art [data-silhouette]').count(), 6);
+  const silhouette = await art.evaluate(canvas => canvas.toDataURL());
+  await page.locator('.specimen').first().tap();
+  assert.equal(await page.locator('#entry-sprite').evaluate(canvas => canvas.toDataURL()), silhouette);
+  await page.locator('#entry [data-dismiss]').tap();
+  await landFish(page);
+  assert.equal(await page.locator('.specimen-art [data-silhouette]').count(), 5);
+  assert.notEqual(await art.evaluate(canvas => canvas.toDataURL()), silhouette);
+  assert.equal(await banner.getAttribute('data-kind'), 'new');
+  assert.equal(await banner.evaluate(node => getComputedStyle(node).animationName), 'none');
+  await page.locator('#action').tap();
+  assert.equal(await banner.count(), 0);
+  assert.equal(await page.locator('.game-frame').getAttribute('data-phase'), 'casting');
+});
+
+test('A better weight earns a ribbon, an ordinary repeat does not', async t => {
+  const page = await openLake(t, phone, { clock: true, random: 0.04 });
+  await page.evaluate(() => localStorage.setItem(JOURNAL_KEY, JSON.stringify({
+    bluegill: { count: 3, best: 140 }
+  })));
+  await page.reload();
+  await landFish(page);
+  const banner = page.locator('#catch-celebration');
+  assert.equal(await banner.getAttribute('data-kind'), 'best');
+  await page.clock.runFor(2500);
+  assert.equal(await banner.count(), 0);
+  await landFish(page, 2);
+  assert.equal(await banner.count(), 0);
+});
+
+for (const [award, initialCount, earned] of [['Explorer', 12, 1], ['Master Angler', 17, 2]]) {
+  test(award + ' is awarded on the qualifying catch and retained silently across reloads', async t => {
+    const page = await openLake(t, phone, { clock: true, random: 0.04 });
+    await page.evaluate(index => {
+      const journal = readJournal(null);
+      // Start one Piranha short of each badge in an isolated browser context.
+      for (const fish of FISH.slice(0, index + 1)) {
+        if (fish.id !== 'piranha') recordCatch(journal, fish, fish.minGrams);
+      }
+      localStorage.setItem(JOURNAL_KEY, JSON.stringify(journal));
+      sessionStorage.setItem('stillwater.destination', 'emerald');
+    }, initialCount);
+    await page.reload();
+    await page.locator('#lake[data-water=emerald]').waitFor();
+    const badges = page.locator('#journal-badges [data-earned=true]');
+    assert.equal(await badges.count(), earned - 1);
+    await landFish(page);
+    assert.match(await page.locator('#status-detail').innerText(), new RegExp(award));
+    assert.equal(await page.locator('#catch-celebration').innerText(), award + ' earned!');
+    assert.equal(await badges.count(), earned);
+    await page.reload();
+    assert.equal(await badges.count(), earned);
+    assert.equal(await page.locator('#catch-celebration').count(), 0);
+  });
 }
 
 test('A catch survives reload with a pending lock and merges once with the competing writer', async t => {
@@ -280,7 +340,7 @@ test('A catch survives reload with a pending lock and merges once with the compe
       localStorage.setItem(JOURNAL_KEY, JSON.stringify(data));
     });
   }));
-  await landFirstFish(lake);
+  await landFish(lake);
   // The session and lifetime UI must agree even before the lock is released.
   assert.equal(await lake.locator('.species-count').first().innerText(), '1 caught');
   await lake.reload();
@@ -389,7 +449,7 @@ test('A six-species writer cannot erase a new shiny or relock Emerald Rainforest
   await lake.locator('[data-pin=glacier]').tap();
   await lake.locator('#travel').tap();
   await lake.locator('#lake[data-water=glacier]').waitFor();
-  await landFirstFish(lake);
+  await landFish(lake);
   assert.match(await lake.locator('#status-title').innerText(), /Shiny Arctic Char/);
   await old.evaluate(() => {
     // Model the old writer rebuilding its six known entries before saving.
@@ -414,7 +474,7 @@ test('Independent catch records survive without Web Locks and cleanup is idempot
   const page = await openLake(t, phone, { clock: true, random: 0, init: () => {
     Object.defineProperty(navigator, 'locks', { value: undefined });
   } });
-  await landFirstFish(page);
+  await landFish(page);
   await page.reload();
   assert.equal(await page.locator('.shiny-count').first().innerText(), '✦ 1 shiny');
   await page.evaluate(() => {
@@ -440,7 +500,7 @@ test('A failed storage write reports visit-only play while retaining the catch',
       return write.call(this, key, value);
     };
   } });
-  await landFirstFish(lake);
+  await landFish(lake);
   assert.match(await lake.locator('#status-detail').innerText(), /This visit only/);
   assert.equal(await lake.locator('#save-label').innerText(), 'This visit only');
   assert.equal(await lake.locator('.species-count').first().innerText(), '1 caught');
