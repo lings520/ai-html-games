@@ -14,13 +14,13 @@
   let session;
   try { session = readJournal(sessionStorage.getItem(SESSION_KEY)); } catch { session = readJournal(null); }
   let journal, canSave = true, soundOn = false, audio = null;
-  let catchNumber = 0;
   let firstOfSpecies = false, recordBroken = false;
   let strained = false, holdOwner = null, activePointer = null, pointerPhase = null;
   let frame = 0, previousTime = null, lastPaint = 0, lakeTime = 0;
 
   try {
-    journal = readJournal(localStorage.getItem(JOURNAL_KEY));
+    journal = storedJournal(localStorage).journal;
+    scheduleCompaction();
     soundOn = localStorage.getItem('stillwater.sound') === 'on';
   } catch {
     journal = readJournal(null);
@@ -62,7 +62,27 @@
     const saved = sessionStorage.getItem(waterKey);
     initial = WATERS.find(place => place.id === saved && place.required <= discovered(journal)) || initial;
   } catch { /* Start at Pinefall when tab storage is unavailable. */ }
-  setWater(initial);
+  // During restoration, leave the known-good Pinefall scene playable. If
+  // fishing starts before the saved image loads, never redirect that cast.
+  let restoring = initial !== WATERS[0];
+  setWater(WATERS[0]);
+  if (restoring) {
+    const image = new Image();
+    image.onload = () => {
+      if (!restoring || discovered(journal) < initial.required) return;
+      restoring = false;
+      setWater(initial);
+      updateAmbience();
+      updateJournal();
+      phaseChanged();
+    };
+    image.onerror = () => {
+      if (!restoring) return;
+      restoring = false;
+      byId('status-detail').textContent = 'Couldn’t restore your last stop. Try again from the map.';
+    };
+    image.src = background(initial);
+  }
   landscape.addEventListener('error', () => {
     // A failed reload of a remote backdrop must not leave a blank fishing scene.
     if (game.water !== WATERS[0] && !activePhases.includes(game.phase)) {
@@ -79,6 +99,7 @@
   }
 
   function openMap(target) {
+    restoring = false;
     setSessionOpen(false);
     enableAudio();
     byId('open-map').classList.remove('available');
@@ -395,8 +416,16 @@
     }
   }
 
+  function scheduleCompaction() {
+    // If unavailable or interrupted, the individual records remain readable.
+    try {
+      navigator.locks?.request(JOURNAL_KEY, () => compactJournal(localStorage))
+        .catch(() => { /* Retry on a future visit or catch. */ });
+    } catch { /* Some embedded contexts deny access to the lock manager. */ }
+  }
+
   function readLatest() {
-    try { journal = readJournal(localStorage.getItem(JOURNAL_KEY)); }
+    try { journal = storedJournal(localStorage).journal; }
     catch { canSave = false; }
   }
 
@@ -404,58 +433,40 @@
     const { fish, grams, shiny } = game;
     viewing = game.water;
     milestone = '';
-    recordCatch(session, fish, grams, shiny);
-    try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch { /* This visit still counts in memory. */ }
-    updateSession();
-
-    // The tab tally is immediate. The shared read, increment and write must run together.
-    const currentCatch = ++catchNumber;
-    function save() {
-      if (canSave) readLatest();
-      const entry = journal[fish.id];
-      if (currentCatch === catchNumber) {
-        firstOfSpecies = entry.count === 0;
-        recordBroken = grams > entry.best;
-      }
-      const previousCount = discovered(journal);
-      recordCatch(journal, fish, grams, shiny);
-      const count = discovered(journal);
-      if (count > previousCount) {
-        const unlocked = WATERS.find(place => place.required === count);
-        if (unlocked) byId('open-map').classList.add('available');
-        if (currentCatch === catchNumber) {
-          if (unlocked) milestone = unlocked.name + ' unlocked! Open the map.';
-          else if (count === FISH.length) milestone = 'All 18 species found! Journal complete.';
-          else {
-            const next = WATERS.find(place => place.required > count);
-            if (next) milestone = 'New species! ' + (next.required - count) + ' more to reach ' + next.name + '.';
-          }
-        }
-      }
-      if (canSave) {
-        try { localStorage.setItem(JOURNAL_KEY, JSON.stringify(journal)); } catch { canSave = false; }
-      }
-      refreshJournal();
-      if (game.phase === 'landed' && currentCatch === catchNumber) controls();
+    if (canSave) readLatest();
+    if (canSave) {
+      try { saveCatch(localStorage, fish, grams, shiny); }
+      catch { canSave = false; }
     }
-    firstOfSpecies = recordBroken = false;
-    if (canSave && navigator.locks) {
-      // Only retry a refused request, never replay a callback that already ran.
-      let started = false;
-      navigator.locks.request(JOURNAL_KEY, () => {
-        started = true;
-        save();
-      }).catch(error => {
-        if (started) throw error;
-        save();
-      });
-    } else save();
+    firstOfSpecies = journal[fish.id].count === 0;
+    recordBroken = grams > journal[fish.id].best;
+    recordCatch(journal, fish, grams, shiny);
+    if (canSave) scheduleCompaction();
+    recordCatch(session, fish, grams, shiny);
+    try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch { /* Keep this visit in memory. */ }
+
+    if (firstOfSpecies) {
+      const count = discovered(journal);
+      const unlocked = WATERS.find(place => place.required === count);
+      if (unlocked) {
+        byId('open-map').classList.add('available');
+        milestone = unlocked.name + ' unlocked! Open the map.';
+      } else if (count === FISH.length) milestone = 'All 18 species found! Journal complete.';
+      else {
+        const next = WATERS.find(place => place.required > count);
+        if (next) milestone = 'New species! ' + (next.required - count) + ' more to reach ' + next.name + '.';
+      }
+    }
+    updateSession();
+    refreshJournal();
   }
 
   window.addEventListener('storage', event => {
-    if (canSave && (event.key === JOURNAL_KEY || event.key === null)) {
-      // Another write may already have superseded the event's snapshot.
+    if (!canSave) return;
+    if (event.key === null || event.key === JOURNAL_KEY || event.key === LEGACY_KEY
+        || event.key.startsWith(CATCH_PREFIX)) {
       readLatest();
+      if (event.key === LEGACY_KEY) scheduleCompaction();
       refreshJournal();
     }
   });
@@ -480,6 +491,7 @@
         title = (game.shiny ? 'Shiny ' : '') + game.fish.name + ' landed!';
         detail = weightLabel(game.grams) + (firstOfSpecies ? ' · New species in your journal.' : recordBroken ? ' · A personal best for this species.' : ' · Added to your journal.');
         if (milestone) detail = weightLabel(game.grams) + ' · ' + milestone;
+        if (!canSave) detail = weightLabel(game.grams) + ' · This visit only.' + (milestone ? ' ' + milestone : '');
         label = 'Cast again'; break;
       case 'missed':
         title = 'It got away'; detail = game.reason; label = 'Cast again'; break;
@@ -541,6 +553,7 @@
   function press(owner) {
     if (!sessionPanel.hidden || inDialog() || document.hidden) return;
     enableAudio();
+    restoring = false;
     const before = game.phase;
     if (before === 'bite') game.hook();
     else if (before === 'reeling') {

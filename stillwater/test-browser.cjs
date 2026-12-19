@@ -247,7 +247,22 @@ test('Steady reel gauges leave their displayed labels alone', async t => {
   assert.equal(await page.evaluate(() => window.countLabelChanges()), 0);
 });
 
-test('A catch waits for another tab to finish its journal update', async t => {
+async function landFirstFish(lake) {
+  await lake.bringToFront();
+  await lake.keyboard.press('Space');
+  await lake.clock.runFor(2400);
+  await lake.keyboard.press('Space');
+  await lake.keyboard.down('Space');
+  await lake.clock.runFor(1350);
+  await lake.keyboard.up('Space');
+  await lake.clock.runFor(950);
+  await lake.keyboard.down('Space');
+  await lake.clock.runFor(1850);
+  await lake.keyboard.up('Space');
+  assert.equal(await lake.locator('#total-caught').innerText(), '1');
+}
+
+test('A catch survives reload with a pending lock and merges once with the competing writer', async t => {
   const lake = await openLake(t, phone, { clock: true, random: 0 });
   const other = await lake.context().newPage();
   await other.goto(gameURL);
@@ -261,17 +276,11 @@ test('A catch waits for another tab to finish its journal update', async t => {
       localStorage.setItem(JOURNAL_KEY, JSON.stringify(data));
     });
   }));
-  await lake.bringToFront();
-  await lake.keyboard.press('Space');
-  await lake.clock.runFor(2400);
-  await lake.keyboard.press('Space');
-  await lake.keyboard.down('Space');
-  await lake.clock.runFor(1350);
-  await lake.keyboard.up('Space');
-  await lake.clock.runFor(950);
-  await lake.keyboard.down('Space');
-  await lake.clock.runFor(1850);
-  await lake.keyboard.up('Space');
+  await landFirstFish(lake);
+  // The session and lifetime UI must agree even before the lock is released.
+  assert.equal(await lake.locator('.species-count').first().innerText(), '1 caught');
+  await lake.reload();
+  assert.equal(await lake.locator('.shiny-count').first().innerText(), '✦ 1 shiny');
   assert.equal(await lake.locator('#total-caught').innerText(), '1');
   await other.evaluate(() => { window.finishWrite(); return window.writer; });
   await other.waitForFunction(() => readJournal(localStorage.getItem(JOURNAL_KEY)).bluegill.count === 2,
@@ -279,6 +288,9 @@ test('A catch waits for another tab to finish its journal update', async t => {
   const entry = await other.evaluate(() => readJournal(localStorage.getItem(JOURNAL_KEY)).bluegill);
   assert.deepEqual(entry, { count: 2, best: 690, shiny: 1 });
   assert.equal(await other.locator('#total-caught').innerText(), '0');
+  await lake.reload();
+  assert.equal(await lake.locator('.species-count').first().innerText(), '2 caught');
+  assert.equal(await lake.locator('.shiny-count').first().innerText(), '✦ 1 shiny');
 });
 
 test('Explorer map pauses casts, previews locked regions and keeps three distinct discoveries after travel', async t => {
@@ -351,4 +363,107 @@ test('Explorer map pauses casts, previews locked regions and keeps three distinc
   await tap('#action');
   assert.equal(await phase(), 'reeling');
   assert.equal(await page.locator('#water-name').innerText(), 'Emerald Rainforest');
+});
+
+test('A six-species writer cannot erase a new shiny or relock Emerald Rainforest', async t => {
+  const lake = await openLake(t, phone, { clock: true, random: 0, init: () => {
+    Object.defineProperty(navigator, 'locks', { value: undefined });
+  } });
+  const old = await lake.context().newPage();
+  await old.goto(gameURL);
+  // Keep the origin but remove Explorer's storage listeners from the old writer.
+  await old.evaluate(() => { document.open(); document.close(); });
+  await old.evaluate(() => {
+    const records = {};
+    for (const f of FISH.slice(0, 6)) records[f.id] = { count: 1, best: f.minGrams };
+    // An earlier Explorer preview also used v1. Preserve its extra discoveries.
+    records.capelin = { count: 1, best: 50, shiny: 1 };
+    localStorage.setItem('stillwater.fishing-club.v1', JSON.stringify(records));
+  });
+  await lake.reload();
+  await lake.locator('#open-map').tap();
+  await lake.locator('[data-pin=glacier]').tap();
+  await lake.locator('#travel').tap();
+  await lake.locator('#lake[data-water=glacier]').waitFor();
+  await landFirstFish(lake);
+  assert.match(await lake.locator('#status-title').innerText(), /Shiny Arctic Char/);
+  await old.evaluate(() => {
+    // Model the old writer rebuilding its six known entries before saving.
+    const key = 'stillwater.fishing-club.v1';
+    const oldData = JSON.parse(localStorage.getItem(key));
+    const next = Object.fromEntries(FISH.slice(0, 6).map(f => [f.id, oldData[f.id]]));
+    next.bluegill.count++;
+    localStorage.setItem(key, JSON.stringify(next));
+  });
+  await lake.reload();
+  await lake.locator('#lake[data-water=glacier]').waitFor();
+  assert.equal(await lake.locator('#collection-text').innerText(), '8 / 18 species');
+  assert.equal(await lake.locator('.shiny-count:visible').count(), 2);
+  await lake.locator('[data-region=pinefall]').tap();
+  assert.equal(await lake.locator('.species-count').first().innerText(), '2 caught');
+  await lake.locator('#open-map').tap();
+  await lake.locator('[data-pin=emerald]').tap();
+  assert.equal(await lake.locator('#travel').isEnabled(), true);
+});
+
+test('Independent catch records survive without Web Locks and cleanup is idempotent', async t => {
+  const page = await openLake(t, phone, { clock: true, random: 0, init: () => {
+    Object.defineProperty(navigator, 'locks', { value: undefined });
+  } });
+  await landFirstFish(page);
+  await page.reload();
+  assert.equal(await page.locator('.shiny-count').first().innerText(), '✦ 1 shiny');
+  await page.evaluate(() => {
+    const remove = Storage.prototype.removeItem;
+    Storage.prototype.removeItem = () => { throw new Error('interrupted'); };
+    try { compactJournal(localStorage); }
+    catch (e) { if (e.message !== 'interrupted') throw e; }
+    finally { Storage.prototype.removeItem = remove; }
+  });
+  await page.reload();
+  assert.equal(await page.locator('.species-count').first().innerText(), '1 caught');
+  await page.evaluate(() => compactJournal(localStorage));
+  await page.reload();
+  assert.equal(await page.locator('.species-count').first().innerText(), '1 caught');
+  assert.equal(await page.locator('.shiny-count').first().innerText(), '✦ 1 shiny');
+});
+
+test('A failed storage write reports visit-only play while retaining the catch', async t => {
+  const lake = await openLake(t, phone, { clock: true, random: 0, init: () => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (this === localStorage) throw new DOMException('full', 'QuotaExceededError');
+      return write.call(this, key, value);
+    };
+  } });
+  await landFirstFish(lake);
+  assert.match(await lake.locator('#status-detail').innerText(), /This visit only/);
+  assert.equal(await lake.locator('#save-label').innerText(), 'This visit only');
+  assert.equal(await lake.locator('.species-count').first().innerText(), '1 caught');
+});
+
+test('A delayed backdrop failure during reload does not interrupt a cast', async t => {
+  const page = await openLake(t, phone, { clock: true, random: 0 });
+  await page.evaluate(() => {
+    const records = readJournal(null);
+    for (const f of FISH.slice(0, 3)) recordCatch(records, f, f.minGrams);
+    localStorage.setItem(JOURNAL_KEY, JSON.stringify(records));
+    sessionStorage.setItem('stillwater.destination', 'glacier');
+  });
+  await page.addInitScript(() => {
+    const NativeImage = window.Image;
+    window.Image = class extends NativeImage {
+      set src(url) {
+        if (url.includes('glacier.webp')) window.failBackdrop = () => this.onerror();
+        else super.src = url;
+      }
+    };
+  });
+  await page.reload();
+  await page.locator('#action').tap();
+  await page.evaluate(() => window.failBackdrop());
+  await page.clock.runFor(2400);
+  assert.equal(await page.locator('.game-frame').getAttribute('data-phase'), 'bite');
+  assert.equal(await page.locator('#water-name').innerText(), 'Pinefall Lake');
+  assert.ok(await page.locator('.landscape').evaluate(img => img.naturalWidth > 0));
 });

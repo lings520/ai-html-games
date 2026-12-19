@@ -6,7 +6,7 @@ An offline collection of AI-generated HTML games. Download the repository and op
 
 | Game | Description | Model | Codex mode |
 | --- | --- | --- | --- |
-| [Stillwater Fishing Club](stillwater/) | Reel in six lake species and their rare shiny variants. | GPT-6.2 Astra Extra High | Goal |
+| [Stillwater Fishing Club](stillwater/) | Discover 18 fish species and their shiny variants across three destinations. | GPT-6.2 Astra Extra High | Goal |
 | [2048 — Neon Shift](neon_2048/) | Classic 2048 with a neon palette and three undos per game. | GPT 6 Astra High | Unrecorded |
 | [Snake — One more bite.](pixel_snake/) | Classic Snake with greyscale pixel graphics and touch controls. | GPT-6 | Unrecorded |
 
@@ -24,6 +24,9 @@ ai-html-games/
 │   ├── game.js
 │   ├── art.js
 │   ├── lake.js
+│   ├── map.js
+│   ├── map.css
+│   ├── build-demo.py
 │   ├── app.js
 │   ├── style.css
 │   ├── README.md
