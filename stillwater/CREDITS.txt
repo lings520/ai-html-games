@@ -1,1 +1,3 @@
 Model **GPT-6.2 Astra Extra High**. Created in Codex **goal mode**.
+
+Explorer Demo adds original pixel landscapes, a hand-coded map, 12 new species and synthesized ambience. Original Stillwater Fishing Club by lings520.

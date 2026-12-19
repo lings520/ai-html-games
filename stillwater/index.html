@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#142420">
-  <meta name="description" content="A pixel-art fishing game on Pinefall Lake. Cast, hook, and reel in six species to fill your fishing journal.">
-  <title>Stillwater Fishing Club</title>
+  <meta name="description" content="Explore Pinefall Lake, Glacier Bay and Emerald Rainforest. Cast, hook and reel in 18 species in a pixel-art fishing adventure.">
+  <title>Stillwater Fishing Club · Explorer Demo</title>
   <link rel="icon" href="assets/float.png" type="image/png">
   <link rel="stylesheet" href="style.css">
   <script defer src="stillwater.js"></script>
@@ -21,6 +21,16 @@
         </h1>
       </div>
       <div class="utilities">
+        <button type="button" id="open-map" aria-label="World map" title="World map" aria-haspopup="dialog" aria-controls="world-map">
+          <svg width="21" height="20" viewBox="0 0 21 20" aria-hidden="true" shape-rendering="crispEdges">
+            <path fill="#fae4a6" d="M1 4L7 2L14 4L20 2V16L14 18L7 16L1 18Z"/>
+            <path fill="#cb9755" d="M7 2L14 4V18L7 16Z"/>
+            <path fill="#529383" d="M2 5L6 4V9H4V12H2ZM15 12H17V10H19V15L15 16Z"/>
+            <path fill="#a15133" d="M12 6H14V8H16V6H18V8H16V10H18V12H16V10H14V12H12V10H14V8H12Z"/>
+            <path fill="#705337" d="M4 13H6V15H4ZM7 11H9V13H7ZM10 9H12V11H10Z"/>
+          </svg>
+          <span><span class="world-word">World </span>Map</span>
+        </button>
         <button type="button" id="sound" aria-pressed="false" aria-label="Sound" title="Turn sound on">
           <canvas id="sound-icon" class="icon" aria-hidden="true"></canvas><span id="sound-label">Sound off</span>
         </button>
@@ -37,7 +47,7 @@
         <img fetchpriority="high" class="landscape" src="assets/pinefall-lake.webp" alt="" width="1280" height="437" draggable="false">
         <canvas id="scene" role="img" aria-label="An angler stands on a wooden dock at sunrise, facing the open lake."></canvas>
         <div class="lake-hud">
-          <div class="location"><canvas data-icon="pin" class="icon" aria-hidden="true"></canvas>Pinefall Lake</div>
+          <button type="button" class="location" aria-haspopup="dialog" aria-controls="world-map"><canvas data-icon="pin" class="icon" aria-hidden="true"></canvas><span id="water-name">Pinefall Lake</span></button>
           <div class="session-catches" id="session-catches">
             <button class="catch-count" id="session-toggle" type="button" aria-expanded="false" aria-controls="session-panel">
               <canvas data-icon="fish" class="icon" aria-hidden="true"></canvas><span><b id="total-caught">0</b> caught<span class="sr-only"> this session</span></span>
@@ -74,11 +84,16 @@
     <section class="journal" aria-labelledby="journal-heading">
       <div class="journal-heading">
         <div class="section-name"><canvas data-icon="book" data-color="#e5b674" class="icon" aria-hidden="true"></canvas><h2 id="journal-heading">Catch journal</h2></div>
+        <div class="regions" role="group" aria-label="Browse journal by destination">
+          <button type="button" data-region="pinefall"><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#70ac80" d="M3 2h2v3h2v3H6v2h2v4H1v-4h2V8H2V5h1z"/><path fill="#a7d398" d="M12 0h2v3h2v3h2v2h-2v2h2v2h2v3H7v-3h2v-2h2V8H9V6h2V3h1z"/><path fill="#c49157" d="M4 14h2v3H4zm8 1h3v3h-3z"/></svg>Pinefall<span></span></button>
+          <button type="button" data-region="glacier"><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#6390ba" d="M0 16L6 4l4 6 4-9 6 15Z"/><path fill="#c1ecf9" d="M6 4L3 10h3V8h3zm8-3L9 12h3V9h2v2h2V9h2Z"/><path fill="#7acfd8" d="M0 16h20v2H0z"/></svg>Glacier<span></span></button>
+          <button type="button" data-region="emerald"><svg viewBox="0 0 20 18" aria-hidden="true"><path fill="#66c69a" d="M18 0v8h-2v4h-3v3H5v-3H3V7h3V4h5V2h5V0Z"/><path fill="#c8df7c" d="M1 16h3v-3h3v-3h3V7h3V4h2v4h-3v3H9v3H6v3H1Z"/></svg>Emerald<span></span></button>
+        </div>
         <div class="collection-progress">
-          <div id="collection-marks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-          <span id="collection-text">0 / 6 species</span>
+          <span id="collection-text">0 / 18 species</span>
         </div>
       </div>
+      <button type="button" id="journal-route" hidden aria-haspopup="dialog" aria-controls="world-map"></button>
       <div class="species-grid" id="species-grid"></div>
       <div class="journal-foot">
         <span><canvas data-icon="trophy" data-color="#aebc9f" class="icon" aria-hidden="true"></canvas>Best catch <strong id="best-catch">—</strong></span>
@@ -88,14 +103,16 @@
     <noscript><p>Turn on JavaScript to cast your line and play Stillwater Fishing Club.</p></noscript>
   </main>
 
+  <dialog id="world-map" aria-labelledby="map-title"></dialog>
   <dialog id="guide" aria-labelledby="guide-title">
     <div class="dialog-heading"><h2 id="guide-title">How to play</h2><button class="close" type="button" aria-label="Close guide"><canvas data-icon="close" class="icon" aria-hidden="true"></canvas></button></div>
     <ol class="guide-steps">
       <li><b>Cast your line</b><p>Press Space or tap <strong>Cast line</strong> to send your float out onto the lake.</p></li>
       <li><b>Hook the fish</b><p>Wait for the float to dip and the bite signal to appear. Press Space or tap <strong>Hook fish</strong> while the fish is biting.</p></li>
       <li><b>Reel it in</b><p>Hold Space or hold the reel button to bring the fish closer. Let go to ease the tension before the line snaps.</p></li>
+      <li><b>Explore new waters</b><p>Open the <strong>Map</strong> to travel. Discover 3 different species to reach Glacier Bay and 8 to reach Emerald Rainforest. Each place has six species, all with a rare shiny variant.</p></li>
     </ol>
-    <button class="dialog-action" type="button" data-dismiss>Back to the lake</button>
+    <button class="dialog-action" type="button" data-dismiss>Back to fishing</button>
   </dialog>
 
   <dialog id="entry" aria-labelledby="entry-name">
@@ -107,7 +124,7 @@
     <h2 id="entry-name"></h2><p id="entry-rarity" class="rarity"></p>
     <p id="entry-note" class="entry-note"></p>
     <dl class="entry-stats"><div><dt>Caught</dt><dd id="entry-count"></dd></div><div><dt>Heaviest</dt><dd id="entry-best"></dd></div><div><dt>Shiny catches</dt><dd id="entry-shiny"></dd></div></dl>
-    <button class="dialog-action" type="button" data-dismiss>Back to the lake</button>
+    <button class="dialog-action" type="button" data-dismiss>Back to fishing</button>
   </dialog>
 
   <dialog id="pause" aria-labelledby="pause-title">

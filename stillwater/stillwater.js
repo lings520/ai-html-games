@@ -63,18 +63,93 @@ const FISH = [
     id: 'koi', name: 'Golden Koi', rarity: 'Legendary', chance: 4,
     minGrams: 1200, maxGrams: 6800, strength: 1,
     note: 'Its long fins and gold scales catch the first light. Few anglers have seen this elusive resident of Pinefall Lake.'
+  },
+  {
+    id: 'char', name: 'Arctic Char', rarity: 'Common', chance: 30,
+    minGrams: 340, maxGrams: 3500, strength: 0.16,
+    note: 'Cream spots scatter across the dark blue back. A flash of orange gives this char away beneath the floating ice.'
+  },
+  {
+    id: 'capelin', name: 'Capelin', rarity: 'Common', chance: 25,
+    minGrams: 20, maxGrams: 75, strength: 0.09,
+    note: 'A whole school can turn together like a single silver ribbon. Watch for tiny ripples along the gravel shore.'
+  },
+  {
+    id: 'cod', name: 'Polar Cod', rarity: 'Uncommon', chance: 18,
+    minGrams: 110, maxGrams: 750, strength: 0.37,
+    note: 'Three little fins break up the outline of its back. This quiet hunter slips through the shade below the ice.'
+  },
+  {
+    id: 'wolffish', name: 'Wolffish', rarity: 'Uncommon', chance: 14,
+    minGrams: 1600, maxGrams: 8600, strength: 0.64,
+    note: 'Dark bands help it disappear into rocky crevices. Its jaws can crack open the shells of crabs and sea urchins.'
+  },
+  {
+    id: 'halibut', name: 'Halibut', rarity: 'Rare', chance: 9,
+    minGrams: 9000, maxGrams: 46000, strength: 0.83,
+    note: 'Both eyes look up from a speckled brown side. A puff of sand marks the spot where it left the seabed.'
+  },
+  {
+    id: 'shark', name: 'Greenland Shark', rarity: 'Legendary', chance: 4,
+    minGrams: 170000, maxGrams: 860000, strength: 1,
+    note: 'A shadow longer than the dock glides out of the deep. This slow-moving giant may have known the bay for centuries.'
+  },
+  {
+    id: 'piranha', name: 'Piranha', rarity: 'Common', chance: 30,
+    minGrams: 230, maxGrams: 1850, strength: 0.27,
+    note: 'Look for the bright red belly between the roots. In the still pools, a falling seed is enough to draw a crowd.'
+  },
+  {
+    id: 'tetra', name: 'Neon Tetra', rarity: 'Common', chance: 25,
+    minGrams: 1, maxGrams: 2, strength: 0.06,
+    note: 'A streak of electric blue cuts through the tea-colored water. These tiny fish gather in the shade of fallen leaves.'
+  },
+  {
+    id: 'discus', name: 'Discus', rarity: 'Uncommon', chance: 18,
+    minGrams: 80, maxGrams: 360, strength: 0.38,
+    note: 'Seen head-on, it nearly disappears. One turn reveals a round fan of turquoise lines and copper scales.'
+  },
+  {
+    id: 'peacock', name: 'Peacock Bass', rarity: 'Uncommon', chance: 14,
+    minGrams: 1200, maxGrams: 7800, strength: 0.65,
+    note: 'A gold ring frames the dark spot beside its tail. It waits behind sunken branches before lunging into open water.'
+  },
+  {
+    id: 'catfish', name: 'Redtail Catfish', rarity: 'Rare', chance: 9,
+    minGrams: 7800, maxGrams: 42000, strength: 0.88,
+    note: 'Long whiskers brush the riverbed as it searches for a meal. Its scarlet tail glows in the shallows.'
+  },
+  {
+    id: 'arapaima', name: 'Arapaima', rarity: 'Legendary', chance: 4,
+    minGrams: 48000, maxGrams: 160000, strength: 1,
+    note: 'A deep gulp echoes across the pool as this giant surfaces for air. Ruby scales shimmer along its tail.'
   }
 ];
+
+const WATERS = [
+  { id: 'pinefall', name: 'Pinefall Lake', required: 0, fish: FISH.slice(0, 6) },
+  { id: 'glacier', name: 'Glacier Bay', required: 3, fish: FISH.slice(6, 12) },
+  { id: 'emerald', name: 'Emerald Rainforest', required: 8, fish: FISH.slice(12, 18) }
+];
+
+function discovered(journal) {
+  return FISH.filter(fish => journal[fish.id].count > 0).length;
+}
 
 const SHINY_ODDS = 1024;
 
 class FishingGame {
   constructor(random = Math.random) {
     this.random = random;
-    this.phase = 'ready';
-    this.elapsed = 0;
+    this.travel(WATERS[0]);
+  }
+
+  travel(water) {
+    this.water = water;
+    this.enter('ready');
     this.fish = null;
-    this.held = false;
+    this.shiny = false;
+    this.grams = 0;
     this.tension = 0;
     this.progress = 0;
     this.reason = '';
@@ -90,10 +165,11 @@ class FishingGame {
     if (!['ready', 'landed', 'missed'].includes(this.phase)) return;
     const roll = this.random() * 100;
     let cumulative = 0;
-    this.fish = FISH.find(species => {
+    const pool = this.water.fish;
+    this.fish = pool.find(species => {
       cumulative += species.chance;
       return roll < cumulative;
-    }) || FISH[FISH.length - 1];
+    }) || pool[pool.length - 1];
     const range = this.fish.maxGrams - this.fish.minGrams;
     this.grams = this.fish.minGrams + Math.round(this.random() * range);
     this.waitTime = 1.4 + this.random() * 2.6;
@@ -187,6 +263,7 @@ function recordCatch(journal, fish, grams, shiny = false) {
 }
 
 function weightLabel(grams) {
+  if (grams < 100) return grams + ' g';
   return (grams / 1000).toFixed(2) + ' kg';
 }
 
@@ -287,6 +364,80 @@ const LakeArt = (() => {
       profile: [[11,13,16],[16,10,19],[22,7,20],[28,6,20],[35,8,18],[40,11,16],[42,12,14]],
       dorsal: [[15,11],[18,6],[22,4],[27,3],[30,5],[30,8]],
       colors: ['#573d2a','#be803b','#eeb750','#ffdc79','#ffebaf','#f3c16a','#b77537']
+    },
+    char: {
+      profile: [[10,13,15],[16,10,17],[24,7,19],[31,8,19],[38,10,16],[43,12,14]],
+      dorsal: [[19,9],[20,6],[25,3],[27,9]],
+      colors: ['#153145','#2c566e','#638c9b','#f58c57','#ffca8e','#ec7042','#fff2bc'],
+      shinyColors: ['#301e52','#594095','#9679d9','#e58fd1','#ffcdbc','#e76393','#fff1ea']
+    },
+    capelin: {
+      profile: [[9,13,15],[16,12,16],[28,10,17],[35,10,16],[42,12,14]],
+      dorsal: [[17,12],[21,7],[23,7],[24,11]],
+      colors: ['#253c50','#568183','#8cc5b4','#d9f9de','#e6e8e3','#71989f','#3f6871'],
+      shinyColors: ['#462b39','#96583a','#e7b756','#fff393','#fff2da','#cb8f47','#a2503f']
+    },
+    cod: {
+      profile: [[10,12,15],[20,10,18],[30,7,20],[37,9,19],[42,12,16],[45,13,14]],
+      dorsal: [[12,12],[14,7],[17,6],[17,10],[20,6],[24,5],[24,9],[28,3],[30,4],[32,9]],
+      colors: ['#3a3835','#70624e','#ae946e','#dbbf8c','#ffeacb','#978053','#624f45'],
+      shinyColors: ['#203c45','#317566','#61b083','#abcf85','#fff5bd','#5d9076','#347565']
+    },
+    wolffish: {
+      profile: [[9,12,16],[16,10,17],[25,8,19],[32,6,20],[39,7,20],[42,9,18],[43,12,17]],
+      dorsal: [[10,12],[12,8],[20,5],[29,3],[35,4],[37,8]],
+      colors: ['#272443','#524d78','#9089ae','#b3b3d1','#dfd7c6','#77769d','#3b385d'],
+      shinyColors: ['#3c283a','#9d4758','#de7b77','#f8a37c','#f9ddb4','#b75763','#752e50']
+    },
+    halibut: {
+      profile: [[10,12,16],[17,8,20],[23,5,23],[28,5,23],[34,8,20],[39,12,16],[42,13,14]],
+      dorsal: [[11,12],[17,5],[25,2],[32,3],[38,10],[26,10]],
+      colors: ['#40323a','#825842','#b78154','#dbb474','#ffde99','#9e693e','#693e35'],
+      shinyColors: ['#162e4b','#345386','#579cb9','#81dce6','#e5f4ff','#5886af','#323965']
+    },
+    shark: {
+      profile: [[9,13,15],[18,10,17],[26,8,19],[34,8,19],[42,9,18],[45,10,16],[47,13,14]],
+      dorsal: [[16,11],[20,4],[22,6],[26,9]],
+      tail: [[12,12],[6,5],[1,2],[5,13],[2,21],[8,18],[12,16]],
+      colors: ['#18283b','#3d4e64','#677c8c','#98adb1','#d2d9cc','#4d627a','#34445b'],
+      shinyColors: ['#2f254a','#795097','#bc83c1','#e8b1dd','#ffdeca','#8853a4','#5c3b79']
+    },
+    piranha: {
+      profile: [[10,13,15],[16,9,19],[21,6,22],[27,5,23],[33,7,21],[37,11,18],[39,14,16]],
+      dorsal: [[16,10],[19,4],[25,2],[27,6]],
+      colors: ['#352635','#556276','#a4acb4','#f34a30','#ff844f','#ab4941','#36384b'],
+      shinyColors: ['#1e3144','#40798d','#6ed6c4','#f7bc45','#ffed82','#55b3b4','#344565']
+    },
+    tetra: {
+      profile: [[10,13,15],[16,11,18],[23,8,19],[28,9,18],[33,11,16],[36,13,14]],
+      dorsal: [[16,11],[20,5],[22,5],[24,10]],
+      colors: ['#1c1741','#274a94','#20dcff','#ff3149','#fbc4ad','#845482','#95fff9'],
+      shinyColors: ['#2a2748','#654db4','#e595ff','#62eb9d','#f9eeab','#b271dd','#fff4ff']
+    },
+    discus: {
+      profile: [[11,11,17],[15,6,22],[21,3,25],[27,3,25],[32,6,22],[36,11,17],[38,13,15]],
+      dorsal: [[11,12],[14,4],[20,1],[26,1],[30,5],[25,8]],
+      colors: ['#3e2330','#933d36','#ed7942','#ffb556','#ffcc78','#e75437','#57efdb'],
+      shinyColors: ['#321d55','#533587','#895fc5','#e896e1','#ffbdcf','#b66dce','#ffe985']
+    },
+    peacock: {
+      profile: [[10,13,15],[16,10,18],[21,7,20],[29,6,20],[36,8,19],[42,10,16],[44,13,15]],
+      dorsal: [[13,11],[14,7],[19,4],[22,7],[24,3],[26,6],[28,2],[31,7]],
+      colors: ['#26302b','#587632','#9eb639','#ebc437','#fff196','#f38733','#343b32'],
+      shinyColors: ['#212840','#30717a','#5dc7ba','#87f2d6','#e9efc3','#fe9b77','#283c56']
+    },
+    catfish: {
+      profile: [[9,12,16],[16,10,19],[24,7,21],[31,7,21],[38,9,20],[43,11,18],[45,14,16]],
+      dorsal: [[19,10],[24,2],[25,3],[28,9]],
+      colors: ['#251b2a','#3e3b4a','#706066','#ffecaa','#ffe4b0','#f24928','#302636'],
+      shinyColors: ['#211438','#583d84','#9d6ca7','#ffafa5','#ffcee3','#48dac6','#442964']
+    },
+    arapaima: {
+      profile: [[9,12,16],[17,8,20],[28,7,20],[36,9,19],[42,10,17],[47,12,14]],
+      dorsal: [[10,13],[12,7],[16,5],[23,5],[24,9]],
+      tail: [[12,11],[6,8],[3,8],[1,11],[1,17],[4,20],[9,19],[13,16]],
+      colors: ['#162f31','#205f55','#4e9774','#9fc378','#f3cf8f','#ec533b','#e43d31'],
+      shinyColors: ['#35233f','#684779','#a974ae','#eaacc4','#ffdfad','#efab35','#ffcf60']
     }
   };
 
@@ -300,16 +451,22 @@ const LakeArt = (() => {
     const ctx = sprite.getContext('2d');
     const { profile, dorsal, colors, shinyColors } = fishStyles[id];
     const [ink, back, flank, light, belly, fin, marks] = shiny ? shinyColors : colors;
-    const tail = id === 'koi' ? [[13,12],[7,10],[1,6],[2,12],[6,15],[1,22],[8,20],[14,16]]
-      : [[12,12],[7,11],[2,id === 'sturgeon' ? 4 : 8],[3,13],[5,15],[2,20],[7,19],[13,16]];
+    const tail = fishStyles[id].tail || (id === 'koi' ? [[13,12],[7,10],[1,6],[2,12],[6,15],[1,22],[8,20],[14,16]]
+      : [[12,12],[7,11],[2,id === 'sturgeon' ? 4 : 8],[3,13],[5,15],[2,20],[7,19],[13,16]]);
     polygon(ctx, tail, fin, ink);
     line(ctx, 4, 10, 9, 13, light);
     line(ctx, 4, 18, 10, 15, back);
     polygon(ctx, dorsal, fin, ink);
-    for (let x = 17; x < 26; x += 3) line(ctx, x, 6, x + 1, 9, marks);
+    if (!['shark', 'char', 'capelin', 'cod', 'tetra', 'catfish'].includes(id)) {
+      for (let x = 17; x < 26; x += 3) line(ctx, x, 6, x + 1, 9, marks);
+    }
     const maxBottom = Math.max(...profile.map(p => p[2]));
-    polygon(ctx, [[16,maxBottom-3],[23,maxBottom-1],[19,maxBottom+3],[16,maxBottom+3]], fin, ink);
-    polygon(ctx, [[26,maxBottom-2],[30,maxBottom-2],[27,maxBottom+4],[24,maxBottom+2]], fin, ink);
+    if (id === 'halibut' || id === 'discus') {
+      polygon(ctx, [[11,16],[17,23],[24,27],[32,25],[37,18],[25,15]], fin, ink);
+    } else if (id !== 'shark') {
+      polygon(ctx, [[16,maxBottom-3],[23,maxBottom-1],[19,maxBottom+3],[16,maxBottom+3]], fin, ink);
+      polygon(ctx, [[26,maxBottom-2],[30,maxBottom-2],[27,maxBottom+4],[24,maxBottom+2]], fin, ink);
+    }
 
     for (let segment = 1; segment < profile.length; segment++) {
       const a = profile[segment - 1], b = profile[segment];
@@ -326,6 +483,18 @@ const LakeArt = (() => {
           if (id === 'bass' && depth > 0.35 && depth < 0.59 && x % 7 !== 0) color = marks;
           if (id === 'sturgeon' && (x + y) % 5 < 2 && (y === top + 1 || depth > 0.4 && depth < 0.62)) color = belly;
           if (id === 'koi' && (x + Math.floor(y / 3)) % 9 < 3 && depth < 0.76) color = light;
+          if (id === 'char' && depth < 0.53 && (x * 2 + y * 3) % 9 === 0) color = belly;
+          if (id === 'capelin' && y === 13) color = light;
+          if (id === 'cod' && depth < 0.56 && (x * y) % 7 < 2) color = marks;
+          if (id === 'wolffish' && (x + Math.floor(y / 4)) % 5 < 2 && x < 34 && depth < 0.8) color = marks;
+          if (id === 'halibut' && (x * 7 + y * 3) % 11 < 2) color = (x % 2 ? marks : belly);
+          if (id === 'piranha' && depth > 0.55 && y > 14) color = light;
+          if (id === 'tetra' && depth > 0.28 && depth < 0.53) color = marks;
+          if (id === 'tetra' && x < 25 && y > 13) color = light;
+          if (id === 'discus' && (x + Math.round(Math.sin(y * 0.7))) % 4 === 0) color = marks;
+          if (id === 'peacock' && x < 33 && x % 6 < 3 && depth < 0.63) color = marks;
+          if (id === 'catfish' && depth > 0.48 && depth < 0.68) color = light;
+          if (id === 'arapaima' && (x + Math.floor(y / 2) % 2) % 3 === 0) color = x < 24 ? marks : back;
           if ((x * 3 + y * 7) % 17 === 0 && depth < 0.37) color = marks;
           if (y === top || y === bottom) color = ink;
           ctx.fillStyle = color;
@@ -343,6 +512,27 @@ const LakeArt = (() => {
     line(ctx, nose - 3, 14, nose, 13, marks);
     if (id === 'bluegill') line(ctx, eye - 4, 12, eye - 3, 14, '#365f79');
     if (id === 'sturgeon' || id === 'koi') line(ctx, nose - 2, 15, nose - 3, 17, light);
+    if (id === 'cod') line(ctx, nose - 2, 15, nose - 3, 19, belly);
+    if (id === 'halibut') {
+      ctx.fillStyle = belly; ctx.fillRect(35, 15, 3, 3);
+      ctx.fillStyle = ink; ctx.fillRect(36, 15, 2, 2);
+    }
+    if (id === 'shark') {
+      polygon(ctx, [[28,15],[34,15],[26,24],[24,24]], fin, ink);
+      for (let x = 34; x <= 38; x += 2) line(ctx, x, 11, x - 1, 15, marks);
+    }
+    if (id === 'piranha' || id === 'wolffish') {
+      line(ctx, nose - 5, 15, nose, 14, ink);
+      ctx.fillStyle = '#fff5dc'; ctx.fillRect(nose - 4, 15, 1, 1); ctx.fillRect(nose - 2, 15, 1, 1);
+    }
+    if (id === 'peacock') {
+      ctx.fillStyle = belly; ctx.fillRect(12, 12, 5, 5);
+      ctx.fillStyle = ink; ctx.fillRect(13, 13, 3, 3);
+    }
+    if (id === 'catfish') {
+      line(ctx, 43, 15, 32, 23, light); line(ctx, 32, 23, 23, 24, light);
+      line(ctx, 44, 16, 40, 21, light); line(ctx, 44, 15, 48, 18, light);
+    }
     if (shiny) {
       bitmap(ctx, ['..*..','..*..','**+**','..*..','..*..'], { '*':'#f4db98', '+':'#fff9de' }, 38, 2);
     }
@@ -563,6 +753,30 @@ const LakeScene = (() => {
     }
   }
 
+  function climate(ctx, id, w, h, time) {
+    if (id === 'glacier') {
+      for (let i = 0; i < 45; i++) {
+        const drift = Math.sin(time * 0.72 + i * 5) * 4;
+        const x = (w * ((i * 0.613) % 1) + drift + w) % w;
+        const y = (i * 89 + time * (6 + i % 6)) % h;
+        ctx.fillStyle = i % 3 ? '#d8f6ff9e' : '#ffffffd9';
+        ctx.fillRect(Math.floor(x), Math.floor(y), 1, 1);
+      }
+    } else if (id === 'emerald') {
+      // Fine rain with small, staggered rings away from the float.
+      for (let i = 0; i < 56; i++) {
+        const cycle = (time * (0.47 + (i % 9) * 0.05) + i * 0.391) % 1;
+        const x = Math.floor(w * ((0.08 + i * 0.373) % 1) - 6 * cycle);
+        const y = Math.floor(h * cycle);
+        ctx.fillStyle = '#c2f6ec55';
+        ctx.fillRect(x, y, 1, 2 + i % 3);
+        if (i < 9 && cycle < 0.4) {
+          ripple(ctx, x, Math.floor(h * (0.57 + (i * 0.16) % 0.41)), 2 + cycle * 7, '#d1f6e87a');
+        }
+      }
+    }
+  }
+
   class Scene {
     constructor(canvas) {
       this.canvas = canvas;
@@ -598,6 +812,7 @@ const LakeScene = (() => {
       const ctx = this.ctx, w = this.canvas.width, h = this.canvas.height;
       ctx.clearRect(0, 0, w, h);
       drawWater(ctx, w, h, time);
+      if (time) climate(ctx, game.water?.id, w, h, time);
       ctx.drawImage(this.foreground, 0, 0);
       const phase = game.phase, hand = this.hand;
       const rodLength = clamp(w * 0.15, 24, 44);
@@ -665,6 +880,208 @@ const LakeScene = (() => {
 ;
 'use strict';
 
+const WorldMap = (() => {
+  const ports = [[71, 91], [191, 43], [234, 124]];
+  const width = 320, height = 178;
+
+  // This chart has its own repeatable brush strokes. Opening it never rolls a fish.
+  function paint(canvas) {
+    const c = canvas.getContext('2d');
+    let seed = 502;
+    const rand = n => (seed = seed * 16807 % 2147483647) % n;
+    function box(x, y, w, h, color) {
+      c.fillStyle = color;
+      c.fillRect(Math.floor(x), Math.floor(y), w, h);
+    }
+    function oval(x, y, rx, ry, color) {
+      for (let i = -ry; i <= ry; i++) {
+        const span = Math.round(rx * Math.sqrt(1 - (i / ry) ** 2));
+        box(x - span, y + i, span * 2 + 1, 1, color);
+      }
+    }
+    function wave(x, y) {
+      return Math.sin(x * .11 + Math.cos(y * .1)) * 2 + 1.8 * Math.cos(y * .21 + x * .15)
+        + Math.sin(.47 * y - .34 * x) * 1.3 + Math.cos(.91 * x + .64 * y) * .8;
+    }
+    box(0, 0, width, height, '#215967');
+    for (let y = 0; y < height; ++y) {
+      for (let x = 0; x < width; ++x) {
+        const a = wave(x / 2, y * 2);
+        if (a < -1) box(x,y,1,1,'#205460');
+        if (a > 1) box(x,y,1,1,'#255f6c');
+        if (rand(80) === 1) box(x,y,rand(5)+1,1,rand(5) ? '#387884' : '#65a199');
+      }
+    }
+    // Overlapping contours create shoals, cliffs and ridges along the coast.
+    function island(x0,y0,rx,ry,palette) {
+      const cliffs = [];
+      for (let y = y0 - ry - 14; y <= y0 + ry + 14; ++y) {
+        for (let x = x0 - rx - 14; x <= x0 + rx + 14; ++x) {
+          const d = (1 - Math.hypot((x - x0) / rx, (y - y0) / ry)) * ry + wave(x,y);
+          if (d <= -10) continue;
+          if (d < -7) box(x,y,1,1,'#246a74');
+          else if (d < -3) box(x,y,1,1,'#338887');
+          else if (d < -1) box(x,y,1,1,'#61b0a6');
+          else if (d < 0) box(x,y,1,1,'#aae4cc');
+          else {
+            const level = d < 2 ? 0 : d < 4 ? 1 : d + rand(4) < 11 ? 2 : 3 + rand(2);
+            cliffs.push([x,y,level]);
+          }
+        }
+      }
+      for (const [x,y,level] of cliffs) {
+        box(x,y-3,1,1,palette[level]);
+        box(x,y-2,1,3,rand(4) ? '#705647' : '#947152');
+      }
+    }
+    const prairie = ['#ecd69b','#c9ae68','#a6af5a','#84a451','#83a056'];
+    const ice = ['#eff4db','#8abaca','#c1ddd9','#e3eee3','#dbe9e5'];
+    const tropics = ['#ecc878','#d3ac5c','#acbd4a','#719840','#799940'];
+    island(65,88,58,44,prairie);
+    island(19,139,8,7,prairie);
+    island(190,43,47,28,ice);
+    island(250,20,9,5,ice);
+    island(235,128,60,36,tropics);
+    island(304,90,9,9,tropics);
+    island(143,151,12,8,tropics);
+    function peak(x,y,h,snow) {
+      for (let j = h; j >= 0; --j) {
+        const l = Math.round(j * .85 + rand(3)), r = Math.round(j * .94 + rand(3));
+        for (let k = -l; k <= r; ++k) {
+          const shade = k + j * .25 + Math.sin(j * .5) > 0;
+          const cap = j < h * snow + 3 * Math.sin(k * .85) + rand(3);
+          const color = cap ? (shade ? '#a9c9d6' : '#fffbea') :
+            shade ? (rand(4) ? '#3c5570' : '#49627a') : (rand(4) ? '#778a97' : '#97a6ac');
+          box(x+k, y-h+j+rand(2),1,1,color);
+        }
+      }
+    }
+    function pine(x,y,h,frost) {
+      box(x-3,y,8,2,frost ? '#95b9bf' : '#658347');
+      box(x-1,y-4,2,5,'#503e37');
+      for (let i = 0; i < 3; ++i) {
+        const n = 2 + i;
+        for (let j=0;j<=n;j++) {
+          const top = y-h+i*3+j;
+          box(x-j,top,2*j+1,1,'#154348');
+          box(x-j,top,j+1,1,frost ? '#bedbdb' : i === 0 ? '#63a367' : '#338157');
+        }
+      }
+    }
+    peak(48,67,25,.21); peak(72,64,19,.24);
+    for (let i=0; i<44; ++i) {
+      const y=65+Math.floor(i*1.4), x=rand(2)?22+rand(24):94+rand(19);
+      pine(x,y,11+rand(3),false);
+    }
+    oval(69,90,31,20,'#bac367');
+    oval(69,90,29,18,'#abd6a4');
+    oval(69,90,27,17,'#459f9d');
+    oval(69,90,24,15,'#297788');
+    for (let i=0;i<28;i++) box(48+rand(37),80+rand(21),rand(6)+2,1,'#7ccdb3');
+    for (let i=0;i<11;i++) pine(44+rand(41),116+rand(11),12,false);
+    // A tiny lookout above the western pier.
+    box(32,92,11,10,'#ab6836');
+    box(34,95,3,3,'#fce393'); box(39,96,3,6,'#523f31');
+    for (let i=0;i<6;i++) box(33-i,87+i,8+i*2,1,i===5?'#793a25':'#db673a');
+    box(43,99,12,2,'#b97948');
+    peak(167,42,24,.55); peak(194,40,37,.56); peak(213,52,26,.54); peak(180,54,26,.46);
+    for (let i=0;i<15;i++) pine(163+rand(49),56+rand(10),12,true);
+    for (const [x,y] of [[220,68],[245,44],[157,65],[139,37],[177,82]]) {
+      box(x-4,y,9,3,'#6fa6bf'); box(x-5,y-1,9,2,'#e3faed'); box(x-2,y-3,6,2,'#bcd8df');
+    }
+    for (let i=0; i<63; ++i) {
+      const x=236+11*Math.sin(i*.14)+.16*i;
+      box(x-6,i+97,13,1,'#d3c671'); box(x-5,i+97,11,1,'#4faea1'); box(x-4,i+97,9,1,'#28847f');
+    }
+    for (let i=0;i<110;i++) {
+      const y=105+Math.floor(i*.45), x=181+rand(105);
+      if (Math.abs(x-236-11*Math.sin((y-97)*.14)-.16*(y-97)) < 10 || Math.hypot((x-235)/53,(y-128)/32) > 1) continue;
+      box(x-1,y-7,3,8,'#654936');
+      oval(x,y-8,7,6,'#1f5544'); oval(x-1,y-10,6,5,'#408445'); oval(x-2,y-12,4,3,'#80b845');
+      if (rand(3) === 0) box(x+2,y-10,2,2,'#f47d46');
+    }
+    // Broken cream route, hand-placed above the water between ports.
+    for (let i=0;i<2;i++) {
+      const [x,y]=ports[i], [u,v]=ports[i+1];
+      const count = i ? 19 : 26;
+      for (let k=2;k<count-1;k++) {
+        const t=k/count, arc=Math.sin(Math.PI*t);
+        const px=x+(u-x)*t+(i ? 38*arc : 0), py=y+(v-y)*t+(i ? -5 : 13)*arc;
+        box(px-1,py-1,4,4,'#164e50');box(px,py,2,2,'#ffdc93');
+      }
+    }
+    // Compass rose
+    const cx=28, cy=23;
+    for (let i=0;i<48;i++) box(cx+10*Math.sin(i*.131),cy+10*Math.cos(i*.131),1,1,'#85ada0');
+    for (let i=0;i<14;i++) {
+      const d=Math.floor((13-i)/3);
+      box(cx-i,cy-d,1,d*2+1,'#d1b379'); box(cx+i,cy-d,1,d*2+1,'#f5dfa8');
+      box(cx-d,cy-i,d*2+1,1,'#fff2bc'); box(cx-d,cy+i,d*2+1,1,'#b5945b');
+    }
+    box(cx-1,cy-1,3,3,'#185461');
+  }
+
+  function render(dialog, currentWater, journal, onTravel) {
+    if (!dialog.querySelector('.atlas')) {
+      dialog.innerHTML = `
+        <div class="atlas-head">
+          <h2 id="map-title">World map</h2>
+          <span class="atlas-count"></span>
+          <button type="button" class="atlas-close" aria-label="Close map" autofocus>×</button>
+        </div>
+        <div class="atlas" role="group" aria-label="Select a fishing destination">
+          <canvas aria-hidden="true" width="${width}" height="${height}"></canvas>
+          ${WATERS.map((place, i) => `
+            <button type="button" data-pin="${place.id}" style="left:${ports[i][0]*100/width}%;top:${ports[i][1]*100/height}%">
+              <span class="atlas-tip" aria-hidden="true"></span>
+              <span class="atlas-label">${place.name}</span>
+            </button>`).join('')}
+        </div>
+        <div class="atlas-footer">
+          <div aria-live="polite" aria-atomic="true"><strong></strong><p id="travel-info"></p></div>
+          <button type="button" class="dialog-action" id="travel" aria-describedby="travel-info"></button>
+        </div>`;
+      paint(dialog.querySelector('canvas'));
+      dialog.querySelector('.atlas-close').onclick = () => dialog.close('lake');
+    }
+    const pins = [...dialog.querySelectorAll('[data-pin]')];
+    const total = discovered(journal);
+    const selected = dialog.open && pins.find(pin => pin.getAttribute('aria-pressed') === 'true');
+    dialog.querySelector('.atlas-count').textContent = total + ' / 18 species';
+    const travel = dialog.querySelector('#travel');
+    function select(place) {
+      const here = place === currentWater;
+      const left = place.required - total;
+      const caught = place.fish.filter(f => journal[f.id].count > 0).length;
+      dialog.querySelector('.atlas-footer strong').textContent = place.name;
+      dialog.querySelector('#travel-info').textContent = left > 0
+        ? 'Discover ' + left + ' more species to unlock ' + place.name + '.'
+        : (!here && dialog.dataset.casting === 'true' ? 'Travel ends this cast' : here ? 'You’re here' : 'Ready to explore') + ' · ' + caught + ' / ' + place.fish.length + ' species';
+      travel.disabled = left > 0;
+      travel.textContent = left > 0 ? 'Locked' : here ? 'Back to fishing' : 'Travel here';
+      travel.onclick = () => {
+        if (here) dialog.close('lake');
+        else if (left <= 0) onTravel(place);
+      };
+      pins.forEach(pin => pin.setAttribute('aria-pressed', String(pin.dataset.pin === place.id)));
+    }
+    pins.forEach((pin, i) => {
+      const place = WATERS[i];
+      const locked = total < place.required;
+      pin.dataset.locked = String(locked);
+      pin.setAttribute('aria-current', String(place === currentWater));
+      pin.setAttribute('aria-label', place.name + (locked ? ', locked' : place === currentWater ? ', current location' : ', available'));
+      pin.onclick = () => select(place);
+    });
+    select(selected ? WATERS[pins.indexOf(selected)] : currentWater);
+    if (!dialog.open) dialog.scrollTop = 0;
+  }
+  return { render };
+})();
+
+;
+'use strict';
+
 (() => {
   const byId = id => document.getElementById(id);
   const game = new FishingGame();
@@ -692,6 +1109,119 @@ const LakeScene = (() => {
     canSave = false;
   }
 
+  const map = byId('world-map');
+  const landscape = document.querySelector('.landscape');
+  const homeImage = landscape.getAttribute('src');
+  const waterKey = 'stillwater.destination';
+  const regions = [...document.querySelectorAll('[data-region]')];
+  const route = byId('journal-route');
+  let viewing = game.water, milestone = '', pendingTrip = null;
+  const scenery = {
+    pinefall: 'a mountain lake at sunrise',
+    glacier: 'a moonlit bay beneath the northern lights',
+    emerald: 'a rainforest pool beneath a waterfall'
+  };
+
+  function background(water) {
+    return water === WATERS[0] ? homeImage : 'assets/' + water.id + '.webp';
+  }
+
+  function setWater(water) {
+    game.travel(water);
+    viewing = water;
+    milestone = '';
+    if (landscape.getAttribute('src') !== background(water)) landscape.src = background(water);
+    byId('lake').dataset.water = water.id;
+    byId('water-name').textContent = water.name;
+    document.querySelector('.location').setAttribute('aria-label', water.name + ', open world map');
+    document.querySelector('.game-frame').setAttribute('aria-label', 'Fish at ' + water.name);
+    byId('scene').setAttribute('aria-label', 'An angler stands on a dock overlooking ' + scenery[water.id] + '.');
+  }
+
+  // Remember a destination per tab so travelling never redirects another active angler.
+  let initial = WATERS[0];
+  try {
+    const saved = sessionStorage.getItem(waterKey);
+    initial = WATERS.find(place => place.id === saved && place.required <= discovered(journal)) || initial;
+  } catch { /* Start at Pinefall when tab storage is unavailable. */ }
+  setWater(initial);
+  landscape.addEventListener('error', () => {
+    // A failed reload of a remote backdrop must not leave a blank fishing scene.
+    if (game.water !== WATERS[0] && !activePhases.includes(game.phase)) {
+      setWater(WATERS[0]);
+      updateJournal();
+      phaseChanged();
+      byId('status-detail').textContent = 'Couldn’t restore your last stop. Try again from the map.';
+    }
+  });
+
+  function renderMap() {
+    map.dataset.casting = String(activePhases.includes(game.phase));
+    WorldMap.render(map, game.water, journal, travel);
+  }
+
+  function openMap(target) {
+    setSessionOpen(false);
+    enableAudio();
+    byId('open-map').classList.remove('available');
+    renderMap();
+    if (target) map.querySelector('[data-pin="' + target.id + '"]').click();
+    openDialog(map);
+  }
+
+  function cancelTrip() {
+    pendingTrip = null;
+    map.removeAttribute('aria-busy');
+    byId('travel-error')?.remove();
+  }
+
+  function travel(water) {
+    if (pendingTrip || !map.open || discovered(journal) < water.required) return;
+    cancelTrip();
+    // Keep the previous scene and paused cast intact while loading, including on error.
+    const image = new Image();
+    pendingTrip = image;
+    map.setAttribute('aria-busy', 'true');
+    byId('travel').textContent = 'Travelling…';
+    image.onload = () => {
+      if (pendingTrip !== image || !map.open) return;
+      cancelTrip();
+      if (discovered(journal) < water.required) { renderMap(); return; }
+      setWater(water);
+      updateAmbience();
+      try { sessionStorage.setItem(waterKey, water.id); } catch { /* This visit still works. */ }
+      updateJournal();
+      phaseChanged();
+      map.close('lake');
+      tones(water.id === 'glacier' ? [[784,0,.35],[1175,.18,.45],[1568,.34,.55]]
+        : water.id === 'emerald' ? [[523,0,.23],[659,.13,.25],[880,.27,.35],[988,.40,.44]]
+        : [[392,0,.28],[523,.16,.34],[659,.31,.44]]);
+    };
+    image.onerror = () => {
+      if (pendingTrip !== image || !map.open) return;
+      cancelTrip();
+      renderMap();
+      const error = document.createElement('p');
+      error.id = 'travel-error';
+      error.setAttribute('role', 'alert');
+      error.textContent = 'Couldn’t load ' + water.name + '. Try again or return to fishing.';
+      map.append(error);
+    };
+    image.src = background(water);
+  }
+
+  map.addEventListener('close', cancelTrip);
+  map.addEventListener('click', event => {
+    if (event.target.closest('[data-pin]')) cancelTrip();
+  }, true);
+  byId('open-map').addEventListener('click', () => openMap());
+  document.querySelector('.location').addEventListener('click', () => openMap());
+  route.addEventListener('click', () => openMap(viewing));
+  regions.forEach((button, i) => button.addEventListener('click', () => {
+    viewing = WATERS[i];
+    updateJournal();
+  }));
+
   function soundButton() {
     const supported = Boolean(window.AudioContext || window.webkitAudioContext);
     if (!supported) soundOn = false;
@@ -703,11 +1233,48 @@ const LakeScene = (() => {
     LakeArt.icon(byId('sound-icon'), soundOn ? 'sound' : 'muted', soundOn ? '#f5c880' : '#d7decb');
   }
 
+  // One loop of soft filtered noise. Keep its generator independent of the fish rolls.
+  let ambience;
+  function updateAmbience() {
+    if (!audio || audio.state === 'closed') return;
+    if (!soundOn || document.hidden) {
+      if (ambience) {
+        ambience.volume.gain.setTargetAtTime(0, audio.currentTime, .025);
+        ambience.source.stop(audio.currentTime + .18);
+        ambience = null;
+      }
+      return;
+    }
+    if (!ambience) {
+      const source = audio.createBufferSource();
+      const buffer = audio.createBuffer(1, audio.sampleRate * 4, audio.sampleRate);
+      const samples = buffer.getChannelData(0);
+      let seed = 317;
+      for (let i = 0; i < samples.length; i++) {
+        seed = seed * 16807 % 2147483647;
+        samples[i] = seed / 1073741824 - 1;
+      }
+      source.buffer = buffer;
+      source.loop = true;
+      const filter = audio.createBiquadFilter(), volume = audio.createGain();
+      volume.gain.value = 0;
+      source.connect(filter).connect(volume).connect(audio.destination);
+      source.onended = () => { source.disconnect(); filter.disconnect(); volume.disconnect(); };
+      source.start();
+      ambience = { source, filter, volume };
+    }
+    // Restless shallows, low glacial wind and a brighter curtain of rain.
+    const [cutoff, level] = { pinefall: [610, .030], glacier: [310, .040], emerald: [2350, .022] }[game.water.id];
+    ambience.filter.frequency.setTargetAtTime(cutoff, audio.currentTime, .45);
+    ambience.volume.gain.setTargetAtTime(level, audio.currentTime, .4);
+  }
+
   function enableAudio() {
     if (!soundOn) return;
     try {
       audio ??= new (window.AudioContext || window.webkitAudioContext)();
       if (audio.state === 'suspended') audio.resume().catch(() => {});
+      if (!ambience) updateAmbience();
     } catch {
       soundOn = false;
       soundButton();
@@ -733,7 +1300,8 @@ const LakeScene = (() => {
 
   byId('sound').addEventListener('click', event => {
     soundOn = !soundOn;
-    enableAudio();
+    if (soundOn) enableAudio();
+    else updateAmbience();
     soundButton();
     if (soundOn) tones([[440,0,0.10],[660,0.09,0.16]]);
     try { localStorage.setItem('stillwater.sound', soundOn ? 'on' : 'off'); } catch { /* Session preference still works. */ }
@@ -812,6 +1380,7 @@ const LakeScene = (() => {
   function showEntry(fish) {
     const entry = byId('entry');
     entry.dataset.rarity = fish.rarity;
+    entry.querySelector('.entry-label').textContent = WATERS.find(place => place.fish.includes(fish)).name;
     byId('entry-name').textContent = fish.name;
     byId('entry-rarity').textContent = fish.rarity;
     byId('entry-note').textContent = fish.note;
@@ -838,7 +1407,6 @@ const LakeScene = (() => {
     card.querySelector('.rarity').textContent = fish.rarity;
     LakeArt.icon(card.querySelector('.specimen-mark'), 'check', '#b9d79e');
     card.addEventListener('click', () => showEntry(fish));
-    byId('species-grid').append(card);
     return card;
   });
 
@@ -856,9 +1424,29 @@ const LakeScene = (() => {
   }
 
   function updateJournal() {
-    let found = 0, best = 0, biggestName = '';
+    const found = discovered(journal);
+    let best = 0, biggestName = '';
+    const grid = byId('species-grid');
+    if (grid.dataset.region !== viewing.id) {
+      grid.dataset.region = viewing.id;
+      grid.setAttribute('aria-label', viewing.name);
+      grid.replaceChildren(...viewing.fish.map(fish => cards[FISH.indexOf(fish)]));
+    }
+    regions.forEach((button, i) => {
+      const place = WATERS[i];
+      const count = place.fish.filter(fish => journal[fish.id].count).length;
+      button.setAttribute('aria-pressed', String(viewing === place));
+      button.setAttribute('aria-label', place.name + ' journal, ' + count + ' of 6 species');
+      button.querySelector('span').textContent = count + '/6';
+    });
+    route.hidden = viewing === game.water;
+    route.textContent = found < viewing.required
+      ? 'Discover ' + (viewing.required - found) + ' more species to unlock ' + viewing.name
+      : 'View ' + viewing.name + ' on the map';
     FISH.forEach((fish, index) => {
       const entry = journal[fish.id], caught = entry.count > 0;
+      if (entry.best > best) { best = entry.best; biggestName = fish.name; }
+      if (!viewing.fish.includes(fish)) return;
       const card = cards[index];
       card.classList.toggle('collected', caught);
       card.querySelector('.specimen-mark').hidden = !caught;
@@ -872,17 +1460,17 @@ const LakeScene = (() => {
       card.setAttribute('aria-label', fish.name + ', ' + fish.rarity + ', '
         + (caught ? entry.count + ' caught, best ' + bestLabel : 'undiscovered')
         + (entry.shiny ? ', ' + entry.shiny + ' shiny' : '') + '. Open journal entry.');
-      if (caught) found++;
-      if (entry.best > best) { best = entry.best; biggestName = fish.name; }
     });
     byId('collection-text').textContent = found + ' / ' + FISH.length + ' species';
-    [...byId('collection-marks').children].forEach((mark, index) => mark.classList.toggle('filled', index < found));
+    byId('collection-text').classList.toggle('complete', found === FISH.length);
+    if (found === FISH.length) byId('collection-text').textContent = '★ 18 / 18 complete';
     byId('best-catch').textContent = best ? biggestName + ' · ' + weightLabel(best) : '—';
     byId('save-label').textContent = canSave ? 'Saves in this browser' : 'This visit only';
   }
 
   function refreshJournal() {
     updateJournal();
+    if (map.open) renderMap();
     if (byId('entry').open) {
       const fish = FISH.find(item => item.name === byId('entry-name').textContent);
       if (fish) showEntry(fish);
@@ -896,6 +1484,8 @@ const LakeScene = (() => {
 
   function landFish() {
     const { fish, grams, shiny } = game;
+    viewing = game.water;
+    milestone = '';
     recordCatch(session, fish, grams, shiny);
     try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch { /* This visit still counts in memory. */ }
     updateSession();
@@ -909,7 +1499,21 @@ const LakeScene = (() => {
         firstOfSpecies = entry.count === 0;
         recordBroken = grams > entry.best;
       }
+      const previousCount = discovered(journal);
       recordCatch(journal, fish, grams, shiny);
+      const count = discovered(journal);
+      if (count > previousCount) {
+        const unlocked = WATERS.find(place => place.required === count);
+        if (unlocked) byId('open-map').classList.add('available');
+        if (currentCatch === catchNumber) {
+          if (unlocked) milestone = unlocked.name + ' unlocked! Open the map.';
+          else if (count === FISH.length) milestone = 'All 18 species found! Journal complete.';
+          else {
+            const next = WATERS.find(place => place.required > count);
+            if (next) milestone = 'New species! ' + (next.required - count) + ' more to reach ' + next.name + '.';
+          }
+        }
+      }
       if (canSave) {
         try { localStorage.setItem(JOURNAL_KEY, JSON.stringify(journal)); } catch { canSave = false; }
       }
@@ -957,6 +1561,7 @@ const LakeScene = (() => {
       case 'landed':
         title = (game.shiny ? 'Shiny ' : '') + game.fish.name + ' landed!';
         detail = weightLabel(game.grams) + (firstOfSpecies ? ' · New species in your journal.' : recordBroken ? ' · A personal best for this species.' : ' · Added to your journal.');
+        if (milestone) detail = weightLabel(game.grams) + ' · ' + milestone;
         label = 'Cast again'; break;
       case 'missed':
         title = 'It got away'; detail = game.reason; label = 'Cast again'; break;
@@ -1116,6 +1721,7 @@ const LakeScene = (() => {
   }
   window.addEventListener('blur', pauseAway);
   document.addEventListener('visibilitychange', () => {
+    updateAmbience();
     if (document.hidden) {
       cancelAnimationFrame(frame); frame = 0;
       pauseAway();
@@ -1123,6 +1729,7 @@ const LakeScene = (() => {
   });
 
   function resize() {
+    byId('lake').style.setProperty('--lake-height', byId('lake').clientHeight + 'px');
     scene.resize();
     scene.draw(game, reducedMotion.matches ? 0 : lakeTime);
   }
