@@ -464,7 +464,7 @@
   window.addEventListener('storage', event => {
     if (!canSave) return;
     if (event.key === null || event.key === JOURNAL_KEY || event.key === LEGACY_KEY
-        || event.key.startsWith(CATCH_PREFIX)) {
+        || event.key.startsWith(CATCH_PREFIX) || event.key.startsWith(IMPORT_KEY + '.')) {
       readLatest();
       if (event.key === LEGACY_KEY) scheduleCompaction();
       refreshJournal();

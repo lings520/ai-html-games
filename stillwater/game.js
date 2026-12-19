@@ -242,39 +242,50 @@ function weightLabel(grams) {
 // Old tabs replace the entire v1 record with only the six Pinefall species.
 // Keep their totals as a separate high-water mark so later v1 catches still
 // count, but a stale write cannot undo Explorer discoveries or duplicate imports.
-function storedJournal(storage) {
-  const catches = Object.keys(storage).filter(key => key.startsWith(CATCH_PREFIX))
+function storedJournal(storage, compacting = false) {
+  const entries = Object.keys(storage)
+    .filter(key => key.startsWith(CATCH_PREFIX) || key.startsWith(IMPORT_KEY + '.'))
     .map(key => [key, storage.getItem(key)]);
   const saved = parseRecord(storage.getItem(JOURNAL_KEY));
-  const incoming = readJournal(storage.getItem(LEGACY_KEY));
-  // The earlier Explorer preview also wrote v1. Preserve its initial records
-  // before a six-species tab can remove them, even if compaction never runs.
-  let seed = null;
-  if (!saved) {
-    seed = parseRecord(storage.getItem(IMPORT_KEY));
-    if (!seed && discovered(incoming)) {
-      seed = incoming;
-      try { storage.setItem(IMPORT_KEY, JSON.stringify(seed)); }
-      catch { /* Still show the readable records when storage is full. */ }
+  const journal = validateJournal(saved);
+  const legacy = validateJournal(saved?.legacy);
+  const keys = [];
+
+  // Legacy snapshots overlap, unlike individual Explorer catches. Merge each
+  // statistic independently so even an equal-count update can improve a best.
+  function importTotals(incoming) {
+    let changed = false;
+    for (const { id } of FISH) {
+      const prior = legacy[id], next = incoming[id], total = journal[id];
+      if (next.count <= prior.count && next.shiny <= prior.shiny && next.best <= prior.best) continue;
+      total.count += Math.max(0, next.count - prior.count);
+      total.shiny += Math.max(0, next.shiny - prior.shiny);
+      total.best = Math.max(total.best, next.best);
+      prior.count = Math.max(prior.count, next.count);
+      prior.shiny = Math.max(prior.shiny, next.shiny);
+      prior.best = Math.max(prior.best, next.best);
+      changed = true;
     }
+    return changed;
   }
-  const journal = validateJournal(saved || seed);
-  const legacy = validateJournal(saved?.legacy || seed);
-  let changed = Boolean(seed);
-  for (const { id } of FISH) {
-    const prior = legacy[id], next = incoming[id], total = journal[id];
-    if (next.count <= prior.count) continue;
-    total.count += next.count - prior.count;
-    total.shiny += Math.max(0, next.shiny - prior.shiny);
-    total.best = Math.max(total.best, next.best);
-    legacy[id] = { count: next.count, shiny: Math.max(prior.shiny, next.shiny), best: Math.max(prior.best, next.best) };
-    changed = true;
+  for (const [key, raw] of entries) {
+    if (!key.startsWith(IMPORT_KEY + '.')) continue;
+    importTotals(readJournal(raw));
+    keys.push(key);
+  }
+  const changed = importTotals(readJournal(storage.getItem(LEGACY_KEY)));
+  if (changed && !compacting) {
+    // Pin every newly observed v1 increase immediately. A six-species writer
+    // can replace v1 before the lock is granted, or locks may be unavailable.
+    const records = Object.fromEntries(Object.entries(legacy).filter(([, entry]) => entry.count));
+    try { storage.setItem(IMPORT_KEY + '.' + recordId(), JSON.stringify(records)); }
+    catch { /* Still show the readable records when storage is full. */ }
   }
 
   // An interrupted cleanup may leave keys already included in the snapshot.
   const applied = new Set(Array.isArray(saved?.applied) ? saved.applied : []);
-  const keys = [];
-  for (const [key, raw] of catches) {
+  for (const [key, raw] of entries) {
+    if (!key.startsWith(CATCH_PREFIX)) continue;
     if (applied.has(key)) { keys.push(key); continue; }
     const item = parseRecord(raw);
     const fish = FISH.find(f => f.id === item?.id);
@@ -285,17 +296,21 @@ function storedJournal(storage) {
   return { journal, legacy, keys, changed };
 }
 
+function recordId() {
+  return crypto.getRandomValues(new Uint32Array(4)).join('-');
+}
+
 // Persist synchronously before publishing a landing. A unique key needs no
 // read-modify-write lock, so even a reload while waiting cannot lose a catch.
 function saveCatch(storage, fish, grams, shiny) {
-  const key = CATCH_PREFIX + crypto.getRandomValues(new Uint32Array(4)).join('-');
+  const key = CATCH_PREFIX + recordId();
   storage.setItem(key, JSON.stringify({ id: fish.id, grams, shiny }));
 }
 
 // Only compact under an exclusive lock. Write the totals and receipt together
 // before removing individual records. Readers also work without Web Locks.
 function compactJournal(storage) {
-  const { journal, legacy, keys, changed } = storedJournal(storage);
+  const { journal, legacy, keys, changed } = storedJournal(storage, true);
   if (!keys.length && !changed) return;
   storage.setItem(JOURNAL_KEY, JSON.stringify({ ...journal, legacy, applied: keys }));
   for (const key of keys) storage.removeItem(key);

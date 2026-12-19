@@ -249,9 +249,13 @@ test('Steady reel gauges leave their displayed labels alone', async t => {
 
 async function landFirstFish(lake) {
   await lake.bringToFront();
-  await lake.keyboard.press('Space');
+  // Target the fishing control directly. Dialog focus restoration is asynchronous.
+  const action = lake.locator('#action');
+  await action.tap();
   await lake.clock.runFor(2400);
-  await lake.keyboard.press('Space');
+  assert.equal(await action.innerText(), 'Hook fish');
+  await action.tap();
+  await action.focus();
   await lake.keyboard.down('Space');
   await lake.clock.runFor(1350);
   await lake.keyboard.up('Space');
@@ -466,4 +470,33 @@ test('A delayed backdrop failure during reload does not interrupt a cast', async
   assert.equal(await page.locator('.game-frame').getAttribute('data-phase'), 'bite');
   assert.equal(await page.locator('#water-name').innerText(), 'Pinefall Lake');
   assert.ok(await page.locator('.landscape').evaluate(img => img.naturalWidth > 0));
+});
+
+test('Later v1 discoveries, better weights and shinies survive an old six-fish save', async t => {
+  const page = await openLake(t, phone, { init: () => {
+    Object.defineProperty(navigator, 'locks', { value: undefined });
+  } });
+  const result = await page.evaluate(() => {
+    const old = {};
+    for (const f of FISH.slice(0, 6)) old[f.id] = { count: 1, best: f.minGrams };
+    const write = data => localStorage.setItem(LEGACY_KEY, JSON.stringify(data));
+    write(old);
+    storedJournal(localStorage);
+    compactJournal(localStorage);
+    // A later v1 preview has the same Bluegill count but different records.
+    write({ ...old, bluegill: { count: 1, best: 700, shiny: 1 },
+      capelin: { count: 1, best: 50, shiny: 1 } });
+    storedJournal(localStorage);
+    old.bluegill.count++;
+    write(old);
+    const read = () => {
+      const { journal } = storedJournal(localStorage);
+      return [discovered(journal), journal.bluegill, journal.capelin];
+    };
+    const pending = read();
+    compactJournal(localStorage);
+    return [pending, read(), read()];
+  });
+  const expected = [7, { count: 2, best: 700, shiny: 1 }, { count: 1, best: 50, shiny: 1 }];
+  for (const state of result) assert.deepEqual(state, expected);
 });
