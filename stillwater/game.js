@@ -239,12 +239,17 @@ function weightLabel(grams) {
   return (grams / 1000).toFixed(2) + ' kg';
 }
 
+// Earlier preview builds used a single import record without a suffix.
+function isImportKey(key) {
+  return key === IMPORT_KEY || key.startsWith(IMPORT_KEY + '.');
+}
+
 // Old tabs replace the entire v1 record with only the six Pinefall species.
 // Keep their totals as a separate high-water mark so later v1 catches still
 // count, but a stale write cannot undo Explorer discoveries or duplicate imports.
 function storedJournal(storage, compacting = false) {
   const entries = Object.keys(storage)
-    .filter(key => key.startsWith(CATCH_PREFIX) || key.startsWith(IMPORT_KEY + '.'))
+    .filter(key => key.startsWith(CATCH_PREFIX) || isImportKey(key))
     .map(key => [key, storage.getItem(key)]);
   const saved = parseRecord(storage.getItem(JOURNAL_KEY));
   const journal = validateJournal(saved);
@@ -269,7 +274,7 @@ function storedJournal(storage, compacting = false) {
     return changed;
   }
   for (const [key, raw] of entries) {
-    if (!key.startsWith(IMPORT_KEY + '.')) continue;
+    if (!isImportKey(key)) continue;
     importTotals(readJournal(raw));
     keys.push(key);
   }

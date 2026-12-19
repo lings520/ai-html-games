@@ -500,3 +500,23 @@ test('Later v1 discoveries, better weights and shinies survive an old six-fish s
   const expected = [7, { count: 2, best: 700, shiny: 1 }, { count: 1, best: 50, shiny: 1 }];
   for (const state of result) assert.deepEqual(state, expected);
 });
+
+test('Upgrade retains an uncompacted single-record import from the earlier preview', async t => {
+  const lake = await openLake(t, phone);
+  const counts = await lake.evaluate(() => {
+    const base = Object.fromEntries(FISH.slice(0, 6).map(f => [f.id, { count: 1, best: f.minGrams }]));
+    localStorage.setItem('stillwater.fishing-club.v2.import', JSON.stringify({
+      ...base, capelin: { count: 1, best: 50, shiny: 1 }
+    }));
+    saveCatch(localStorage, FISH.find(f => f.id === 'char'), 540, true);
+    localStorage.setItem(LEGACY_KEY, JSON.stringify(base));
+    const read = () => {
+      const { journal } = storedJournal(localStorage);
+      return [discovered(journal), journal.capelin.shiny, journal.char.shiny];
+    };
+    const before = read();
+    compactJournal(localStorage);
+    return [before, read()];
+  });
+  assert.deepEqual(counts, [[8, 1, 1], [8, 1, 1]]);
+});
