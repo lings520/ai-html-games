@@ -12,7 +12,7 @@ let browser;
 before(async () => {
   browser = process.env.STILLWATER_BROWSER === 'webkit'
     ? await webkit.launch()
-    : await chromium.launch({ channel: process.env.STILLWATER_BROWSER_CHANNEL });
+    : await chromium.launch({ executablePath: process.env.STILLWATER_CHROMIUM, channel: process.env.STILLWATER_BROWSER_CHANNEL });
 });
 after(async () => { await browser?.close(); });
 
@@ -245,4 +245,110 @@ test('Steady reel gauges leave their displayed labels alone', async t => {
   });
   await page.clock.runFor(250);
   assert.equal(await page.evaluate(() => window.countLabelChanges()), 0);
+});
+
+test('A catch waits for another tab to finish its journal update', async t => {
+  const lake = await openLake(t, phone, { clock: true, random: 0 });
+  const other = await lake.context().newPage();
+  await other.goto(gameURL);
+  if (!await other.evaluate(() => Boolean(navigator.locks))) return t.skip('Web Locks unavailable');
+  // Suspend the second tab between its read and write while we land a shiny.
+  await other.evaluate(() => new Promise(ready => {
+    window.writer = navigator.locks.request(JOURNAL_KEY, async () => {
+      const data = readJournal(localStorage.getItem(JOURNAL_KEY));
+      recordCatch(data, FISH.find(f => f.id === 'bluegill'), 690);
+      await new Promise(resolve => { window.finishWrite = resolve; ready(); });
+      localStorage.setItem(JOURNAL_KEY, JSON.stringify(data));
+    });
+  }));
+  await lake.bringToFront();
+  await lake.keyboard.press('Space');
+  await lake.clock.runFor(2400);
+  await lake.keyboard.press('Space');
+  await lake.keyboard.down('Space');
+  await lake.clock.runFor(1350);
+  await lake.keyboard.up('Space');
+  await lake.clock.runFor(950);
+  await lake.keyboard.down('Space');
+  await lake.clock.runFor(1850);
+  await lake.keyboard.up('Space');
+  assert.equal(await lake.locator('#total-caught').innerText(), '1');
+  await other.evaluate(() => { window.finishWrite(); return window.writer; });
+  await other.waitForFunction(() => readJournal(localStorage.getItem(JOURNAL_KEY)).bluegill.count === 2,
+    null, { timeout: 2000 });
+  const entry = await other.evaluate(() => readJournal(localStorage.getItem(JOURNAL_KEY)).bluegill);
+  assert.deepEqual(entry, { count: 2, best: 690, shiny: 1 });
+  assert.equal(await other.locator('#total-caught').innerText(), '0');
+});
+
+test('Explorer map pauses casts, previews locked regions and keeps three distinct discoveries after travel', async t => {
+  const page = await openLake(t, phone, { clock: true, random: 0 });
+  page.setDefaultTimeout(5000);
+  const tap = selector => page.locator(selector).tap();
+  const phase = () => page.locator('.game-frame').getAttribute('data-phase');
+  const seed = n => page.evaluate(count => {
+    const journal = readJournal(null);
+    for (const fish of FISH.slice(0, count)) recordCatch(journal, fish, fish.minGrams);
+    localStorage.setItem(JOURNAL_KEY, JSON.stringify(journal));
+  }, n);
+  await tap('#action');
+  await page.clock.runFor(2400);
+  await tap('#open-map');
+  await tap('[data-pin="glacier"]');
+  assert.ok(await page.locator('#travel').isDisabled());
+  assert.match(await page.locator('#travel-info').innerText(), /3 more/);
+  await page.clock.runFor(8000);
+  await page.keyboard.press('Escape');
+  assert.equal(await phase(), 'bite');
+
+  // Use isolated older records and land a shiny Bluegill through the normal action.
+  await page.evaluate(() => localStorage.setItem(JOURNAL_KEY, JSON.stringify({
+    perch: { count: 7, best: 480 }, trout: { count: 1, best: 740 }
+  })));
+  await page.reload();
+  await tap('#action');
+  await page.clock.runFor(2400);
+  await tap('#action');
+  await page.locator('#action').focus();
+  await page.keyboard.down('Space');
+  await page.clock.runFor(1350);
+  await page.keyboard.up('Space');
+  await page.clock.runFor(950);
+  await page.keyboard.down('Space');
+  await page.clock.runFor(1850);
+  await page.keyboard.up('Space');
+  await page.getByText(/Glacier Bay unlocked/).waitFor();
+  await tap('[data-region="glacier"]');
+  await tap('#journal-route');
+  assert.equal(await page.locator('[data-pin="glacier"]').getAttribute('aria-pressed'), 'true');
+  await tap('#travel');
+  await page.locator('#lake[data-water="glacier"]').waitFor();
+  assert.equal(await phase(), 'ready');
+  assert.equal(await page.locator('#collection-text').textContent(), '3 / 18 species');
+  assert.equal(await page.locator('.specimen-name').first().innerText(), 'Arctic Char');
+  await page.reload();
+  assert.equal(await page.locator('#water-name').innerText(), 'Glacier Bay');
+  await tap('.location');
+  await tap('[data-pin="emerald"]');
+  assert.ok(await page.locator('#travel').isDisabled());
+  assert.match(await page.locator('#travel-info').innerText(), /5 more/);
+
+  await seed(8);
+  await page.reload();
+  await tap('#action');
+  await tap('#open-map');
+  await tap('[data-pin="emerald"]');
+  assert.match(await page.locator('#travel-info').innerText(), /ends this cast/);
+  await tap('#travel');
+  await page.locator('#lake[data-water="emerald"]').waitFor();
+  assert.equal(await phase(), 'ready');
+  assert.equal(await page.locator('#total-caught').innerText(), '1');
+  assert.equal(await page.locator('.specimen-name').last().innerText(), 'Arapaima');
+  await tap('[data-region="pinefall"]');
+  assert.equal(await page.locator('.species-count').first().innerText(), '1 caught');
+  await tap('#action');
+  await page.clock.runFor(2400);
+  await tap('#action');
+  assert.equal(await phase(), 'reeling');
+  assert.equal(await page.locator('#water-name').innerText(), 'Emerald Rainforest');
 });

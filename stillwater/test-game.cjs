@@ -6,8 +6,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { test } = require('node:test');
 const read = file => fs.readFileSync(path.join(__dirname, file), 'utf8');
-const { FishingGame, FISH, readJournal, recordCatch } = vm.runInNewContext(
-  read('game.js') + '\n({ FishingGame, FISH, readJournal, recordCatch })'
+const { FishingGame, FISH, WATERS, discovered, readJournal, recordCatch, weightLabel } = vm.runInNewContext(
+  read('game.js') + '\n({ FishingGame, FISH, WATERS, discovered, readJournal, recordCatch, weightLabel })'
 );
 
 const delta = 1 / 60;
@@ -16,9 +16,10 @@ function advance(game, seconds) {
   for (let frame = 0; frame < Math.ceil(seconds / delta); frame++) game.step(delta);
 }
 
-function bite(roll = 0.1, size = 0.5, shinyRoll = 0.5) {
+function bite(roll = 0.1, size = 0.5, shinyRoll = 0.5, water = WATERS[0]) {
   const choices = [roll, size, 0, 0.4, shinyRoll];
   const game = new FishingGame(() => choices.shift() ?? 0);
+  game.travel(water);
   game.cast();
   advance(game, 2.2);
   assert.equal(game.phase, 'bite');
@@ -67,45 +68,105 @@ test('Continuous reeling snaps the line and idling lets the fish escape', () => 
   }
 });
 
-test('Every species is attainable at both ends of its weight range', () => {
-  let start = 0;
-  for (const fish of FISH) {
-    for (const size of [0, 1 - Number.EPSILON]) {
-      const game = bite((start + fish.chance / 2) / 100, size);
-      assert.equal(game.fish.id, fish.id);
-      assert.equal(game.grams, size === 0 ? fish.minGrams : fish.maxGrams);
-      game.hook();
-      game.held = true;
-      for (let frame = 0; frame < 1200 && game.phase === 'reeling'; frame++) {
-        if (game.tension > 0.72) game.held = false;
-        if (game.tension < 0.32) game.held = true;
-        game.step(delta);
+for (const water of WATERS) {
+  test(water.name + ' — every species is attainable at both ends of its weight range', () => {
+    let start = 0;
+    for (const fish of water.fish) {
+      for (const size of [0, 1 - Number.EPSILON]) {
+        const game = bite((start + fish.chance / 2) / 100, size, 0.5, water);
+        assert.equal(game.fish.id, fish.id);
+        assert.equal(game.grams, size === 0 ? fish.minGrams : fish.maxGrams);
+        game.hook();
+        game.held = true;
+        for (let frame = 0; frame < 1200 && game.phase === 'reeling'; frame++) {
+          if (game.tension > 0.72) game.held = false;
+          if (game.tension < 0.32) game.held = true;
+          game.step(delta);
+        }
+        assert.equal(game.phase, 'landed');
+        assert.equal(game.held, false);
+        advance(game, 5);
+        assert.equal(game.phase, 'landed');
+        game.cast();
+        assert.equal(game.phase, 'casting');
       }
-      assert.equal(game.phase, 'landed');
-      assert.equal(game.held, false);
-      advance(game, 5);
-      assert.equal(game.phase, 'landed');
-      game.cast();
-      assert.equal(game.phase, 'casting');
+      start += fish.chance;
     }
-    start += fish.chance;
-  }
-  assert.equal(start, 100);
+    assert.equal(start, 100);
+  });
+
+  test(water.name + ' — each species has an independent one-in-1024 shiny roll', () => {
+    let start = 0;
+    for (const fish of water.fish) {
+      const speciesRoll = (start + fish.chance / 2) / 100;
+      const shiny = bite(speciesRoll, 0.35, 1 / 1024 - Number.EPSILON, water);
+      const regular = bite(speciesRoll, 0.35, 1 / 1024, water);
+      assert.equal(shiny.shiny, true);
+      assert.equal(regular.shiny, false);
+      assert.equal(shiny.fish.id, fish.id);
+      assert.equal(regular.fish.id, fish.id);
+      assert.equal(shiny.grams, regular.grams);
+      start += fish.chance;
+    }
+  });
+}
+
+test('Changing destination resets the line and uses only the chosen fish pool', () => {
+  const game = bite(0.5, 0.35, 0);
+  assert.equal(game.water, WATERS[0]);
+  game.hook();
+  game.held = true;
+  game.travel(WATERS[1]);
+  assert.equal(game.phase, 'ready');
+  assert.equal(game.held, false);
+  assert.equal(game.tension, 0);
+  assert.equal(game.progress, 0);
+  assert.equal(game.shiny, false);
+  assert.equal(game.fish, null);
+  game.cast();
+  assert.equal(game.fish.id, 'char');
+  assert.equal(weightLabel(1), '1 g');
 });
 
-test('Each species has an independent one-in-1024 shiny roll', () => {
-  let start = 0;
-  for (const fish of FISH) {
-    const speciesRoll = (start + fish.chance / 2) / 100;
-    const shiny = bite(speciesRoll, 0.35, 1 / 1024 - Number.EPSILON);
-    const regular = bite(speciesRoll, 0.35, 1 / 1024);
-    assert.equal(shiny.shiny, true);
-    assert.equal(regular.shiny, false);
-    assert.equal(shiny.fish.id, fish.id);
-    assert.equal(regular.fish.id, fish.id);
-    assert.equal(shiny.grams, regular.grams);
-    start += fish.chance;
+test('Old finds unlock new waters and duplicates do not count as discoveries', () => {
+  const old = { bluegill: { count: 7, best: 500 }, perch: { count: 3, best: 700 } };
+  const journal = readJournal(JSON.stringify(old));
+  assert.equal(new Set(FISH.map(f => f.id)).size, 18);
+  assert.equal(discovered(journal), 2);
+  recordCatch(journal, FISH[0], 600, true);
+  assert.equal(discovered(journal), 2);
+  for (const [index, fish] of FISH.entries()) {
+    if (index > 1) recordCatch(journal, fish, fish.maxGrams);
+    const found = discovered(readJournal(JSON.stringify(journal)));
+    assert.equal(found, Math.max(index + 1, 2));
+    assert.equal(WATERS.filter(water => found >= water.required).length, found < 3 ? 1 : found < 8 ? 2 : 3);
   }
+});
+
+test('All regular and shiny fish render as distinct sprites', () => {
+  const document = {
+    createElement() {
+      const pixels = new Map();
+      const ctx = {
+        fillRect(x, y, width, height) {
+          for (let i = x; i < x + width; i++) {
+            for (let j = y; j < y + height; j++) pixels.set(i + ',' + j, this.fillStyle);
+          }
+        }
+      };
+      return { getContext: () => ctx, pixels };
+    }
+  };
+  const art = vm.runInNewContext(read('art.js') + '\nLakeArt', { document });
+  const sprites = new Set();
+  for (const fish of FISH) {
+    for (const shiny of [false, true]) {
+      const sprite = art.fishSprite(fish.id, shiny);
+      assert.ok(sprite.pixels.size > 100);
+      sprites.add(JSON.stringify([...sprite.pixels].sort()));
+    }
+  }
+  assert.equal(sprites.size, 36);
 });
 
 test('Older journals retain counts and weights when shiny catches are added', () => {
@@ -140,7 +201,7 @@ test('Journal stores catches and personal bests and recovers damaged entries sep
 });
 
 test('All browser scripts parse as standalone classic scripts', () => {
-  for (const file of ['session.js','game.js','art.js','lake.js','app.js']) new vm.Script(read(file));
+  for (const file of ['session.js','game.js','art.js','lake.js','map.js','app.js']) new vm.Script(read(file));
 });
 
 test('The scene skips collapsed layouts and draws again when the lake becomes visible', () => {

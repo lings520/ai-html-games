@@ -127,6 +127,30 @@ const LakeScene = (() => {
     }
   }
 
+  function climate(ctx, id, w, h, time) {
+    if (id === 'glacier') {
+      for (let i = 0; i < 45; i++) {
+        const drift = Math.sin(time * 0.72 + i * 5) * 4;
+        const x = (w * ((i * 0.613) % 1) + drift + w) % w;
+        const y = (i * 89 + time * (6 + i % 6)) % h;
+        ctx.fillStyle = i % 3 ? '#d8f6ff9e' : '#ffffffd9';
+        ctx.fillRect(Math.floor(x), Math.floor(y), 1, 1);
+      }
+    } else if (id === 'emerald') {
+      // Fine rain with small, staggered rings away from the float.
+      for (let i = 0; i < 56; i++) {
+        const cycle = (time * (0.47 + (i % 9) * 0.05) + i * 0.391) % 1;
+        const x = Math.floor(w * ((0.08 + i * 0.373) % 1) - 6 * cycle);
+        const y = Math.floor(h * cycle);
+        ctx.fillStyle = '#c2f6ec55';
+        ctx.fillRect(x, y, 1, 2 + i % 3);
+        if (i < 9 && cycle < 0.4) {
+          ripple(ctx, x, Math.floor(h * (0.57 + (i * 0.16) % 0.41)), 2 + cycle * 7, '#d1f6e87a');
+        }
+      }
+    }
+  }
+
   class Scene {
     constructor(canvas) {
       this.canvas = canvas;
@@ -139,6 +163,7 @@ const LakeScene = (() => {
       const rect = this.canvas.getBoundingClientRect();
       const h = 172;
       const w = rect.height > 0 ? Math.round(h * rect.width / rect.height) : 0;
+      if (this.hand && this.canvas.width === w && this.canvas.height === h) return;
       this.end = Math.round(w * (w < 290 ? 0.32 : 0.29));
       // A collapsed preview has no dock to project onto the pixel grid.
       if (this.end < 1) {
@@ -161,6 +186,7 @@ const LakeScene = (() => {
       const ctx = this.ctx, w = this.canvas.width, h = this.canvas.height;
       ctx.clearRect(0, 0, w, h);
       drawWater(ctx, w, h, time);
+      if (time) climate(ctx, game.water?.id, w, h, time);
       ctx.drawImage(this.foreground, 0, 0);
       const phase = game.phase, hand = this.hand;
       const rodLength = clamp(w * 0.15, 24, 44);

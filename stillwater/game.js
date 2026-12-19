@@ -30,18 +30,93 @@ const FISH = [
     id: 'koi', name: 'Golden Koi', rarity: 'Legendary', chance: 4,
     minGrams: 1200, maxGrams: 6800, strength: 1,
     note: 'Its long fins and gold scales catch the first light. Few anglers have seen this elusive resident of Pinefall Lake.'
+  },
+  {
+    id: 'char', name: 'Arctic Char', rarity: 'Common', chance: 30,
+    minGrams: 340, maxGrams: 3500, strength: 0.16,
+    note: 'Cream spots scatter across the dark blue back. A flash of orange gives this char away beneath the floating ice.'
+  },
+  {
+    id: 'capelin', name: 'Capelin', rarity: 'Common', chance: 25,
+    minGrams: 20, maxGrams: 75, strength: 0.09,
+    note: 'A whole school can turn together like a single silver ribbon. Watch for tiny ripples along the gravel shore.'
+  },
+  {
+    id: 'cod', name: 'Polar Cod', rarity: 'Uncommon', chance: 18,
+    minGrams: 110, maxGrams: 750, strength: 0.37,
+    note: 'Three little fins break up the outline of its back. This quiet hunter slips through the shade below the ice.'
+  },
+  {
+    id: 'wolffish', name: 'Wolffish', rarity: 'Uncommon', chance: 14,
+    minGrams: 1600, maxGrams: 8600, strength: 0.64,
+    note: 'Dark bands help it disappear into rocky crevices. Its jaws can crack open the shells of crabs and sea urchins.'
+  },
+  {
+    id: 'halibut', name: 'Halibut', rarity: 'Rare', chance: 9,
+    minGrams: 9000, maxGrams: 46000, strength: 0.83,
+    note: 'Both eyes look up from a speckled brown side. A puff of sand marks the spot where it left the seabed.'
+  },
+  {
+    id: 'shark', name: 'Greenland Shark', rarity: 'Legendary', chance: 4,
+    minGrams: 170000, maxGrams: 860000, strength: 1,
+    note: 'A shadow longer than the dock glides out of the deep. This slow-moving giant may have known the bay for centuries.'
+  },
+  {
+    id: 'piranha', name: 'Piranha', rarity: 'Common', chance: 30,
+    minGrams: 230, maxGrams: 1850, strength: 0.27,
+    note: 'Look for the bright red belly between the roots. In the still pools, a falling seed is enough to draw a crowd.'
+  },
+  {
+    id: 'tetra', name: 'Neon Tetra', rarity: 'Common', chance: 25,
+    minGrams: 1, maxGrams: 2, strength: 0.06,
+    note: 'A streak of electric blue cuts through the tea-colored water. These tiny fish gather in the shade of fallen leaves.'
+  },
+  {
+    id: 'discus', name: 'Discus', rarity: 'Uncommon', chance: 18,
+    minGrams: 80, maxGrams: 360, strength: 0.38,
+    note: 'Seen head-on, it nearly disappears. One turn reveals a round fan of turquoise lines and copper scales.'
+  },
+  {
+    id: 'peacock', name: 'Peacock Bass', rarity: 'Uncommon', chance: 14,
+    minGrams: 1200, maxGrams: 7800, strength: 0.65,
+    note: 'A gold ring frames the dark spot beside its tail. It waits behind sunken branches before lunging into open water.'
+  },
+  {
+    id: 'catfish', name: 'Redtail Catfish', rarity: 'Rare', chance: 9,
+    minGrams: 7800, maxGrams: 42000, strength: 0.88,
+    note: 'Long whiskers brush the riverbed as it searches for a meal. Its scarlet tail glows in the shallows.'
+  },
+  {
+    id: 'arapaima', name: 'Arapaima', rarity: 'Legendary', chance: 4,
+    minGrams: 48000, maxGrams: 160000, strength: 1,
+    note: 'A deep gulp echoes across the pool as this giant surfaces for air. Ruby scales shimmer along its tail.'
   }
 ];
+
+const WATERS = [
+  { id: 'pinefall', name: 'Pinefall Lake', required: 0, fish: FISH.slice(0, 6) },
+  { id: 'glacier', name: 'Glacier Bay', required: 3, fish: FISH.slice(6, 12) },
+  { id: 'emerald', name: 'Emerald Rainforest', required: 8, fish: FISH.slice(12, 18) }
+];
+
+function discovered(journal) {
+  return FISH.filter(fish => journal[fish.id].count > 0).length;
+}
 
 const SHINY_ODDS = 1024;
 
 class FishingGame {
   constructor(random = Math.random) {
     this.random = random;
-    this.phase = 'ready';
-    this.elapsed = 0;
+    this.travel(WATERS[0]);
+  }
+
+  travel(water) {
+    this.water = water;
+    this.enter('ready');
     this.fish = null;
-    this.held = false;
+    this.shiny = false;
+    this.grams = 0;
     this.tension = 0;
     this.progress = 0;
     this.reason = '';
@@ -57,10 +132,11 @@ class FishingGame {
     if (!['ready', 'landed', 'missed'].includes(this.phase)) return;
     const roll = this.random() * 100;
     let cumulative = 0;
-    this.fish = FISH.find(species => {
+    const pool = this.water.fish;
+    this.fish = pool.find(species => {
       cumulative += species.chance;
       return roll < cumulative;
-    }) || FISH[FISH.length - 1];
+    }) || pool[pool.length - 1];
     const range = this.fish.maxGrams - this.fish.minGrams;
     this.grams = this.fish.minGrams + Math.round(this.random() * range);
     this.waitTime = 1.4 + this.random() * 2.6;
@@ -154,5 +230,6 @@ function recordCatch(journal, fish, grams, shiny = false) {
 }
 
 function weightLabel(grams) {
+  if (grams < 100) return grams + ' g';
   return (grams / 1000).toFixed(2) + ' kg';
 }
