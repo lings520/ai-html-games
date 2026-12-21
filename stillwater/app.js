@@ -161,15 +161,16 @@
     updateJournal();
   }));
 
-  function soundButton() {
+  function soundButton({ paused = false } = {}) {
     const supported = Boolean(window.AudioContext || window.webkitAudioContext);
     if (!supported) soundOn = false;
-    const label = soundOn ? 'Sound on' : 'Sound off';
+    const label = paused ? 'Paused' : soundOn ? 'Sound on' : 'Sound off';
     byId('sound-label').textContent = label;
     byId('sound').setAttribute('aria-pressed', String(soundOn));
     byId('sound').disabled = !supported;
     byId('sound').title = supported ? (soundOn ? 'Turn sound off' : 'Turn sound on') : 'Sound unavailable';
-    LakeArt.icon(byId('sound-icon'), soundOn ? 'sound' : 'muted', soundOn ? '#f5c880' : '#d7decb');
+    if (paused) byId('sound').title = 'Audio paused. Play to retry or tap here to mute.';
+    LakeArt.icon(byId('sound-icon'), soundOn && !paused ? 'sound' : 'muted', soundOn ? '#f5c880' : '#d7decb');
   }
 
   // One loop of soft filtered noise. Keep its generator independent of the fish rolls.
@@ -219,40 +220,59 @@
     } catch { /* Audio Session is optional, including in embedded browsers. */ }
   }
 
-  let resumeTimer;
-  function disableAudio() {
+  let resumeTimer = null;
+  function releaseAudio() {
     clearTimeout(resumeTimer);
-    soundOn = false;
+    resumeTimer = null;
     if (audio && audio.state !== 'closed') audio.close().catch(() => {});
     audio = ambience = null;
     playback(false);
-    soundButton();
-    try { localStorage.setItem('stillwater.sound', 'off'); } catch { /* Session only. */ }
   }
 
-  function enableAudio() {
-    if (!soundOn || document.hidden) return;
+  function saveSound() {
+    try { localStorage.setItem('stillwater.sound', soundOn ? 'on' : 'off'); } catch { /* Session only. */ }
+  }
+
+  function enableAudio(turningOn = false) {
+    // The capture listener and the game action can both see the same gesture.
+    if (!soundOn || document.hidden || resumeTimer !== null) return;
+    if (audio?.state === 'running' && ambience) return;
+
+    function failed() {
+      releaseAudio();
+      // A failed first start should offer a retry. Once enabled, keep the
+      // player's preference and let the next gesture reopen the audio device.
+      if (turningOn) soundOn = false;
+      soundButton({ paused: soundOn });
+    }
+
     playback(true);
     try {
       if (!audio || audio.state === 'closed') {
         ambience = null;
         audio = new (window.AudioContext || window.webkitAudioContext)();
       }
-      // Both suspended and interrupted contexts need a fresh user gesture.
-      if (audio.state !== 'running') {
-        const context = audio;
-        const check = () => {
-          if (context === audio && !document.hidden && context.state !== 'running') disableAudio();
-        };
-        clearTimeout(resumeTimer);
-        resumeTimer = setTimeout(check, 2500);
-        context.resume().then(() => {
-          if (context === audio && context.state === 'running') clearTimeout(resumeTimer);
-        }, check);
-      }
       if (!ambience) updateAmbience();
+      const context = audio;
+      function ready() {
+        if (turningOn) saveSound();
+        soundButton();
+      }
+      if (context.state === 'running') return ready();
+
+      // Ignore a late result once the player muted or another attempt began.
+      const deadline = setTimeout(finish, 2500);
+      resumeTimer = deadline;
+      function finish() {
+        if (context !== audio || resumeTimer !== deadline) return;
+        clearTimeout(deadline);
+        resumeTimer = null;
+        if (context.state === 'running') ready();
+        else failed();
+      }
+      context.resume().then(finish, finish);
     } catch {
-      disableAudio();
+      failed();
     }
   }
 
@@ -280,11 +300,14 @@
 
   byId('sound').addEventListener('click', event => {
     soundOn = !soundOn;
-    if (soundOn) enableAudio();
-    else disableAudio();
     soundButton();
-    if (soundOn) tones([[523,0,0.22],[784,0.15,0.34]]);
-    try { localStorage.setItem('stillwater.sound', soundOn ? 'on' : 'off'); } catch { /* Session preference still works. */ }
+    if (soundOn) {
+      enableAudio(true);
+      tones([[523,0,0.22],[784,0.15,0.34]]);
+    } else {
+      releaseAudio();
+      saveSound();
+    }
     if (event.detail > 0) action.focus({ preventScroll: true });
   });
 
@@ -724,7 +747,7 @@
   }
   window.addEventListener('blur', pauseAway);
   document.addEventListener('visibilitychange', () => {
-    playback(soundOn && !document.hidden);
+    playback(Boolean(audio) && soundOn && !document.hidden);
     updateAmbience();
     if (document.hidden) {
       cancelAnimationFrame(frame); frame = 0;

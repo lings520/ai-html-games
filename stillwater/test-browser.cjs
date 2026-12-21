@@ -603,3 +603,69 @@ test('A blocked audio start resets Sound and tapping again resumes interrupted a
   await button.tap();
   assert.equal(await button.getAttribute('aria-pressed'), 'false');
 });
+
+async function interruptAudio(t) {
+  const page = await openLake(t, phone, {
+    clock: true,
+    init: () => {
+      window.interrupted = false;
+      window.resumes = 0;
+      window.AudioContext = class extends AudioContext {
+        constructor() {
+          super();
+          window.context = this;
+        }
+        get state() {
+          return window.interrupted && super.state !== 'closed' ? 'interrupted' : super.state;
+        }
+        resume() {
+          if (!window.interrupted) return super.resume();
+          window.resumes++;
+          return new Promise(resolve => window.addEventListener('restored', resolve, { once: true }));
+        }
+      };
+    }
+  });
+  await page.locator('#sound').tap();
+  await page.waitForFunction(() => window.context.state === 'running');
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 1000)));
+  await page.evaluate(async () => {
+    await window.context.suspend();
+    window.interrupted = true;
+  });
+  await page.locator('#action').tap();
+  return page;
+}
+
+test('A prolonged audio interruption preserves the preference and recovers on the next gesture', async t => {
+  const page = await interruptAudio(t);
+  await page.clock.fastForward(3000);
+  assert.equal(await page.evaluate(() => localStorage.getItem('stillwater.sound')), 'on');
+  await page.evaluate(() => {
+    window.interrupted = false;
+    window.dispatchEvent(new Event('restored'));
+  });
+  await page.locator('#session-toggle').tap();
+  await page.clock.resume();
+  await page.waitForFunction(() => window.context.state === 'running', null, { timeout: 3000 });
+  assert.equal(await page.locator('#sound-label').textContent(), 'Sound on');
+  await page.reload();
+  assert.equal(await page.locator('#sound').getAttribute('aria-pressed'), 'true');
+});
+
+test('Repeated taps share one audio resume attempt and its original deadline', async t => {
+  const page = await interruptAudio(t);
+  for (let i = 0; i < 2; i++) {
+    await page.clock.fastForward(1000);
+    await page.locator('#session-toggle').tap();
+  }
+  await page.clock.fastForward(600);
+  assert.equal(await page.evaluate(() => window.resumes), 1);
+  assert.equal(await page.locator('#sound-label').textContent(), 'Paused');
+  await page.locator('#sound').tap();
+  assert.equal(await page.evaluate(() => localStorage.getItem('stillwater.sound')), 'off');
+  await page.evaluate(() => window.dispatchEvent(new Event('restored')));
+  await page.locator('#session-toggle').tap();
+  assert.equal(await page.evaluate(() => window.resumes), 1);
+  assert.equal(await page.locator('#sound').getAttribute('aria-pressed'), 'false');
+});
