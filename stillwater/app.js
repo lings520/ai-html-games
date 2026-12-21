@@ -208,17 +208,58 @@
     ambience.volume.gain.setTargetAtTime(level, audio.currentTime, .4);
   }
 
-  function enableAudio() {
-    if (!soundOn) return;
+  // Mobile WebKit can route Web Audio as ambient sound. Request media
+  // playback only while the player has opted in and the game is visible.
+  function playback(active) {
     try {
-      audio ??= new (window.AudioContext || window.webkitAudioContext)();
-      if (audio.state === 'suspended') audio.resume().catch(() => {});
+      const session = navigator.audioSession;
+      if (session && session.type === (active ? 'auto' : 'playback')) {
+        session.type = active ? 'playback' : 'auto';
+      }
+    } catch { /* Audio Session is optional, including in embedded browsers. */ }
+  }
+
+  let resumeTimer;
+  function disableAudio() {
+    clearTimeout(resumeTimer);
+    soundOn = false;
+    if (audio && audio.state !== 'closed') audio.close().catch(() => {});
+    audio = ambience = null;
+    playback(false);
+    soundButton();
+    try { localStorage.setItem('stillwater.sound', 'off'); } catch { /* Session only. */ }
+  }
+
+  function enableAudio() {
+    if (!soundOn || document.hidden) return;
+    playback(true);
+    try {
+      if (!audio || audio.state === 'closed') {
+        ambience = null;
+        audio = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      // Both suspended and interrupted contexts need a fresh user gesture.
+      if (audio.state !== 'running') {
+        const context = audio;
+        const check = () => {
+          if (context === audio && !document.hidden && context.state !== 'running') disableAudio();
+        };
+        clearTimeout(resumeTimer);
+        resumeTimer = setTimeout(check, 2500);
+        context.resume().then(() => {
+          if (context === audio && context.state === 'running') clearTimeout(resumeTimer);
+        }, check);
+      }
       if (!ambience) updateAmbience();
     } catch {
-      soundOn = false;
-      soundButton();
+      disableAudio();
     }
   }
+
+  // A saved preference still needs activation inside the new iframe.
+  document.addEventListener('click', event => {
+    if (!byId('sound').contains(event.target) && audio?.state !== 'running') enableAudio();
+  }, true);
 
   function tones(notes) {
     if (!soundOn || !audio || audio.state === 'closed') return;
@@ -228,7 +269,7 @@
       oscillator.type = 'triangle';
       oscillator.frequency.value = frequency;
       volume.gain.setValueAtTime(0.0001, when);
-      volume.gain.exponentialRampToValueAtTime(0.056, when + 0.012);
+      volume.gain.exponentialRampToValueAtTime(0.105, when + 0.012);
       volume.gain.exponentialRampToValueAtTime(0.0001, when + duration);
       oscillator.connect(volume).connect(audio.destination);
       oscillator.start(when);
@@ -240,9 +281,9 @@
   byId('sound').addEventListener('click', event => {
     soundOn = !soundOn;
     if (soundOn) enableAudio();
-    else updateAmbience();
+    else disableAudio();
     soundButton();
-    if (soundOn) tones([[440,0,0.10],[660,0.09,0.16]]);
+    if (soundOn) tones([[523,0,0.22],[784,0.15,0.34]]);
     try { localStorage.setItem('stillwater.sound', soundOn ? 'on' : 'off'); } catch { /* Session preference still works. */ }
     if (event.detail > 0) action.focus({ preventScroll: true });
   });
@@ -683,6 +724,7 @@
   }
   window.addEventListener('blur', pauseAway);
   document.addEventListener('visibilitychange', () => {
+    playback(soundOn && !document.hidden);
     updateAmbience();
     if (document.hidden) {
       cancelAnimationFrame(frame); frame = 0;

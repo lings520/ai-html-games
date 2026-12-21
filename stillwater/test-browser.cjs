@@ -580,3 +580,26 @@ test('Upgrade retains an uncompacted single-record import from the earlier previ
   });
   assert.deepEqual(counts, [[8, 1, 1], [8, 1, 1]]);
 });
+
+test('A blocked audio start resets Sound and tapping again resumes interrupted audio', async t => {
+  const page = await openLake(t, { hasTouch: true, viewport: { width: 390, height: 844 } }, {
+    init: () => {
+      window.starts = 0;
+      window.AudioContext = class extends AudioContext {
+        get state() { return window.starts < 2 ? 'interrupted' : super.state; }
+        resume() {
+          if (++window.starts === 1) return Promise.reject(new Error('Playback blocked'));
+          return super.resume();
+        }
+      };
+    }
+  });
+  const button = page.locator('#sound');
+  await button.tap();
+  assert.equal(await button.getAttribute('aria-pressed'), 'false');
+  await button.tap();
+  assert.equal(await page.evaluate(() => window.starts), 2);
+  assert.equal(await button.getAttribute('aria-pressed'), 'true');
+  await button.tap();
+  assert.equal(await button.getAttribute('aria-pressed'), 'false');
+});
